@@ -20,7 +20,9 @@ uses
   System.Actions,
   Winapi.Windows,
   Vcl.Dialogs,
+  Vcl.Graphics,
   Vcl.ImgList,
+  Vcl.VirtualImageList,
   Vcl.ActnList,
   Vcl.Controls,
   Vcl.Menus,
@@ -34,6 +36,8 @@ uses
   Trysil.Expert.UI.GenerateModel,
   Trysil.Expert.UI.APIRest,
   Trysil.Expert.UI.InstallSkills,
+  Trysil.Expert.UI.Themes,
+  Trysil.Expert.UI.Images,
   Trysil.Expert.UI.Settings,
   Trysil.Expert.UI.About;
 
@@ -42,7 +46,6 @@ type
 { TTActionsMenuDatamodule }
 
   TTActionsMenuDatamodule = class(TDataModule)
-    ImageList: TImageList;
     ActionLists: TActionList;
     TTEDesignAction: TAction;
     TTEGenerateSQLAction: TAction;
@@ -81,6 +84,9 @@ type
     const JSonFolder: String = '__trysil.model';
   strict private
     FTrysilMenuItem: TMenuItem;
+{$IF CompilerVersion < 35}
+    FMenuImages: TVirtualImageList;
+{$ENDIF}
 
     procedure AddMenuAndToolbar;
 
@@ -97,6 +103,16 @@ type
       const AServices: INTAServices; const AAction: TAction);
 
     function ActiveTrysilProject: TTProject;
+    function MenuActions: TArray<TAction>;
+{$IF CompilerVersion >= 35}
+    procedure ApplyImage(
+      const AServices: INTAServices;
+      const AAction: TAction;
+      const AIcon: TTIcon;
+      const ADark: Boolean);
+{$ENDIF}
+    procedure ApplyImages(const AServices: INTAServices; const ADark: Boolean);
+    procedure ThemeChanged(const AIsDarkTheme: Boolean);
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -116,16 +132,34 @@ implementation
 
 {$R *.dfm}
 
+const
+  MenuIcons: array [0..6] of TTIcon = (
+    TTIcon.Design,
+    TTIcon.DDL,
+    TTIcon.Model,
+    TTIcon.Skills,
+    TTIcon.Api,
+    TTIcon.Settings,
+    TTIcon.About);
+
+{$IF CompilerVersion < 35}
+  MenuImagesSize: Integer = 16;
+{$ENDIF}
+
 { TTActionsMenuDatamodule }
 
 constructor TTActionsMenuDatamodule.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
   FTrysilMenuItem := TMenuItem.Create(nil);
+{$IF CompilerVersion < 35}
+  FMenuImages := nil;
+{$ENDIF}
 end;
 
 destructor TTActionsMenuDatamodule.Destroy;
 begin
+  TTThemingServices.Instance.OnThemeChanged := nil;
   FTrysilMenuItem.Free;
   inherited Destroy;
 end;
@@ -140,13 +174,81 @@ procedure TTActionsMenuDatamodule.AddMenuAndToolbar;
 var
   LServices: INTAServices;
 begin
-  inherited AfterConstruction;
   LServices := TTIOTAServices.INTAServices;
-  begin
-    LServices.AddImages(ImageList);
-    AddMainMenu(LServices);
-    AddToolbar(LServices);
+  AddMainMenu(LServices);
+  AddToolbar(LServices);
+  ApplyImages(LServices, TTThemingServices.Instance.IsDarkTheme);
+  TTThemingServices.Instance.OnThemeChanged := ThemeChanged;
+end;
+
+function TTActionsMenuDatamodule.MenuActions: TArray<TAction>;
+begin
+  result := [
+    TTEDesignAction,
+    TTEGenerateSQLAction,
+    TTEGenerateModelAction,
+    TTEInstallSkillsAction,
+    TTENewAPIRESTAction,
+    TTESettingsAction,
+    TTEAboutAction];
+end;
+
+{$IF CompilerVersion >= 35}
+
+procedure TTActionsMenuDatamodule.ApplyImage(
+  const AServices: INTAServices;
+  const AAction: TAction;
+  const AIcon: TTIcon;
+  const ADark: Boolean);
+var
+  LImages: TTImagesDataModule;
+  LGraphics: TGraphicArray;
+begin
+  LImages := TTImagesDataModule.Instance;
+  LGraphics := LImages.CreateGraphics(AIcon, ADark);
+  try
+    AAction.ImageIndex := AServices.AddImage(
+      LImages.IconName(AIcon, ADark), LGraphics);
+  finally
+    LImages.FreeGraphics(LGraphics);
   end;
+end;
+
+procedure TTActionsMenuDatamodule.ApplyImages(
+  const AServices: INTAServices; const ADark: Boolean);
+var
+  LActions: TArray<TAction>;
+  LIndex: Integer;
+begin
+  LActions := MenuActions;
+  for LIndex := Low(LActions) to High(LActions) do
+    ApplyImage(AServices, LActions[LIndex], MenuIcons[LIndex], ADark);
+end;
+
+{$ELSE}
+
+procedure TTActionsMenuDatamodule.ApplyImages(
+  const AServices: INTAServices; const ADark: Boolean);
+var
+  LActions: TArray<TAction>;
+  LBase: Integer;
+  LIndex: Integer;
+begin
+  if Assigned(FMenuImages) then
+    FMenuImages.Free;
+  FMenuImages := TTImagesDataModule.Instance.CreateImageList(
+    Self, MenuImagesSize, ADark, MenuIcons);
+  LBase := AServices.AddImages(FMenuImages);
+  LActions := MenuActions;
+  for LIndex := Low(LActions) to High(LActions) do
+    LActions[LIndex].ImageIndex := LBase + LIndex;
+end;
+
+{$ENDIF}
+
+procedure TTActionsMenuDatamodule.ThemeChanged(const AIsDarkTheme: Boolean);
+begin
+  ApplyImages(TTIOTAServices.INTAServices, AIsDarkTheme);
 end;
 
 procedure TTActionsMenuDatamodule.AddMainMenu(const AServices: INTAServices);

@@ -65,6 +65,7 @@ uses
   Trysil.Expert.UI.About in 'UI\Trysil.Expert.UI.About.pas' {TAboutForm};
 
 {$R *.res}
+{$R 'Trysil.Expert.Icons.res' 'Trysil.Expert.Icons.rc'}
 
 begin
 end.

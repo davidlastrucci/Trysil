@@ -102,7 +102,8 @@ constructor TTInstallSkillsForm.Create(const AProject: TTProject);
 begin
   inherited Create(nil);
   FProject := AProject;
-  ToolsListView.SmallImages := TTImagesDataModule.Instance.Images;
+  ToolsListView.SmallImages := 
+    TTImagesDataModule.Instance.CreateItemImages(Self);
 end;
 
 procedure TTInstallSkillsForm.FormShow(Sender: TObject);

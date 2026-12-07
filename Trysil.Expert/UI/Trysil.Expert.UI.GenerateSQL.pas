@@ -122,7 +122,8 @@ end;
 procedure TTGenerateSQL.AfterConstruction;
 begin
   inherited AfterConstruction;
-  EntitiesListView.SmallImages := TTImagesDataModule.Instance.Images;
+  EntitiesListView.SmallImages := 
+    TTImagesDataModule.Instance.CreateItemImages(Self);
   ConfigToControls;
   FEntities.LoadFromDirectory(TTUtils.TrysilFolder(FProject.Directory));
 end;

@@ -30,6 +30,7 @@ uses
   Vcl.Buttons,
   Vcl.ActnList,
   Vcl.ImgList,
+  Vcl.VirtualImageList,
   Vcl.Imaging.PngImage,
   Vcl.AppEvnts,
 
@@ -100,11 +101,15 @@ type
     procedure SaveButtonClick(Sender: TObject);
   strict private
     const Margin: Integer = 40;
+    const ActionImagesSize: Integer = 20;
   strict private
     FDirectory: String;
     FEntities: TTEntities;
 
     procedure SetImages;
+    procedure SetButtonImages(const AImages: TCustomImageList);
+    procedure RelinkButton(
+      const AButton: TSpeedButton; const AImages: TCustomImageList);
     function SelectedEntity: TTEntity;
     function SelectedColumn: TTAbstractColumn;
     procedure SelectColumn(const AColumn: TTAbstractColumn);
@@ -152,9 +157,50 @@ begin
 end;
 
 procedure TTDesignForm.SetImages;
+var
+  LItemImages: TVirtualImageList;
+  LActionImages: TVirtualImageList;
 begin
-  TreeView.Images := TTImagesDataModule.Instance.Images;
-  ListView.SmallImages := TTImagesDataModule.Instance.Images;
+  LItemImages := TTImagesDataModule.Instance.CreateItemImages(Self);
+  TreeView.Images := LItemImages;
+  ListView.SmallImages := LItemImages;
+
+  LActionImages := TTImagesDataModule.Instance.CreateImageList(
+    Self, ActionImagesSize, [
+      TTIcon.Add, TTIcon.Edit, TTIcon.Delete,
+      TTIcon.Add, TTIcon.Edit, TTIcon.Delete,
+      TTIcon.Up, TTIcon.Down, TTIcon.Indexes]);
+  ActionList.Images := LActionImages;
+  SetButtonImages(LActionImages);
+end;
+
+procedure TTDesignForm.SetButtonImages(const AImages: TCustomImageList);
+var
+  LButtons: TArray<TSpeedButton>;
+  LButton: TSpeedButton;
+begin
+  LButtons := [
+    AddNewEntityButton, EditEntityButton, DeleteEntityButton,
+    AddNewPropertyButton, EditPropertyButton, DeletePropertyButton,
+    MovePropertyUpButton, MovePropertyDownButton, IndexesButton];
+  for LButton in LButtons do
+    RelinkButton(LButton, AImages);
+end;
+
+procedure TTDesignForm.RelinkButton(
+  const AButton: TSpeedButton; const AImages: TCustomImageList);
+var
+  LAction: TBasicAction;
+begin
+  LAction := AButton.Action;
+{$IF CompilerVersion >= 35}
+  if LAction is TCustomAction then
+    TCustomAction(LAction).ImageName :=
+      AImages.GetNameByIndex(TCustomAction(LAction).ImageIndex);
+  AButton.Images := AImages;
+{$ENDIF}
+  AButton.Action := nil;
+  AButton.Action := LAction;
 end;
 
 procedure TTDesignForm.ActionListUpdate(

@@ -156,7 +156,8 @@ end;
 procedure TTGenerateModel.AfterConstruction;
 begin
   inherited AfterConstruction;
-  EntitiesListView.SmallImages := TTImagesDataModule.Instance.Images;
+  EntitiesListView.SmallImages := 
+    TTImagesDataModule.Instance.CreateItemImages(Self);
   CheckIsAPIRestApplication;
   ConfigToControls;
   FEntities.LoadFromDirectory(TTUtils.TrysilFolder(FProject.Directory));

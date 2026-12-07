@@ -271,6 +271,9 @@
         <DCCReference Include="UI\Trysil.Expert.UI.About.pas">
             <Form>TAboutForm</Form>
         </DCCReference>
+        <RcCompile Include="Trysil.Expert.Icons.rc">
+            <Form>Trysil.Expert.Icons.res</Form>
+        </RcCompile>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

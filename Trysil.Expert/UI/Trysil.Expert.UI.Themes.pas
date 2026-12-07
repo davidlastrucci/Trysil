@@ -27,6 +27,10 @@ uses
 
 type
 
+{ TTThemeChangedEvent }
+
+  TTThemeChangedEvent = procedure(const AIsDarkTheme: Boolean) of object;
+
 { TTThemingServices }
 
   TTThemingServices = class
@@ -38,6 +42,7 @@ type
   strict private
     FFormClasses: TList<TFormClass>;
     FThemingServices: IOTAIDEThemingServices;
+    FOnThemeChanged: TTThemeChangedEvent;
 
     function GetThemingEnabled: Boolean;
     procedure ThemeChanged(const AIsDarkTheme: Boolean);
@@ -50,6 +55,10 @@ type
 
     procedure ApplyTheme(const AForm: TForm);
     function GetSystemColor(const AColor: TColor): TColor;
+    function IsDarkTheme: Boolean;
+
+    property OnThemeChanged: TTThemeChangedEvent
+      read FOnThemeChanged write FOnThemeChanged;
 
     class property Instance: TTThemingServices read FInstance;
   end;
@@ -97,7 +106,7 @@ constructor TTStyleServicesNotifier.Create(
 begin
   inherited Create;
   FThemingServices := AThemingServices;
-  FChangedEvent := FChangedEvent;
+  FChangedEvent := AChangedEvent;
 end;
 
 function TTStyleServicesNotifier.GetIsDarkTheme: Boolean;
@@ -172,6 +181,7 @@ begin
   inherited Create;
   FFormClasses := TList<TFormClass>.Create;
   FThemingServices := nil;
+  FOnThemeChanged := nil;
 end;
 
 destructor TTThemingServices.Destroy;
@@ -209,6 +219,8 @@ begin
     for LFormClass in FFormClasses do
       FThemingServices.RegisterFormClass(LFormClass);
 {$ENDIF}
+  if Assigned(FOnThemeChanged) then
+    FOnThemeChanged(AIsDarkTheme);
 end;
 
 procedure TTThemingServices.RegisterFormClass(const AFormClass: TFormClass);
@@ -237,6 +249,15 @@ begin
     result := FThemingServices.StyleServices.GetSystemColor(AColor)
   else
     result := AColor;
+end;
+
+function TTThemingServices.IsDarkTheme: Boolean;
+var
+  LColor: TColor;
+begin
+  LColor := ColorToRGB(GetSystemColor(clWindow));
+  result := ((GetRValue(LColor) + GetGValue(LColor) + GetBValue(LColor))
+    div 3) < 127;
 end;
 
 end.

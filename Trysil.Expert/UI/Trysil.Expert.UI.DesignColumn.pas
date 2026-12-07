@@ -79,7 +79,8 @@ end;
 procedure TTDesignColumnForm.AfterConstruction;
 begin
   inherited AfterConstruction;
-  TreeView.Images := TTImagesDataModule.Instance.Images;
+  TreeView.Images := 
+    TTImagesDataModule.Instance.CreateItemImages(Self);
   TreeView.Selected := TreeView.Items[0];
 end;
 
