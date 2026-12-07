@@ -71,6 +71,7 @@ nav:
     - Identity Map: guide/identity-map.md
     - Nullable Types: guide/nullable.md
     - Field Binding: guide/binding.md
+    - List Binding: guide/list-binding.md
     - Dataset: guide/dataset.md
     - Logging: guide/logging.md
     - Cookbook: guide/cookbook.md

@@ -1,6 +1,6 @@
 # Field Binding
 
-`TTBinding` binds a **single entity** to plain UI controls (VCL or FMX). It lives in the `Trysil.Binding` package and is meant for detail forms built from ordinary controls: edits, labels, combo boxes. To show a list of entities in data-aware controls, such as a `TDBGrid`, use [TTDataset](dataset.md), in the same package.
+`TTBinding` binds a **single entity** to plain UI controls (VCL or FMX). It lives in the `Trysil.Binding` package and is meant for detail forms built from ordinary controls: edits, labels, combo boxes. To show a list of entities in a `TListView`, use [List Binding](list-binding.md); to edit them in data-aware controls, such as a `TDBGrid`, use [TTDataset](dataset.md), in the same package.
 
 The core is **framework-neutral**: it binds any `TObject` by property name via RTTI, so it works with both VCL and FMX. The `Trysil.Binding` package requires `rtl`, `dbrtl` and the core `Trysil` package, with no dependency on `Vcl` or `Fmx`.
 
@@ -115,6 +115,6 @@ LBinding.Bind('Price', EditPrice, 'Text', TMoneyBindingConverter);
 
 ## Key Points
 
-- **One entity per binding** - `TTBinding` is for detail forms; for grids use [TTDataset](dataset.md).
+- **One entity per binding** - `TTBinding` is for detail forms; for lists use [List Binding](list-binding.md), for editable grids [TTDataset](dataset.md).
 - **Snapshot** - call `Apply` / `Retrieve` explicitly; there is no live sync.
 - **Neutral core** - the same binding code works for VCL and FMX; only the control types differ.
