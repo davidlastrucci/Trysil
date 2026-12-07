@@ -22,6 +22,7 @@ uses
   DUnitX.TestFramework,
 
   Trysil.Types,
+  Trysil.Generics.Collections,
   Trysil.Binding.Attributes,
   Trysil.Binding.Exceptions,
   Trysil.Binding.List;
@@ -193,6 +194,12 @@ type
 
     [Test]
     procedure SelectionSurvivesApply;
+
+    [Test]
+    procedure SelectWithPredicateChoosesTheMatch;
+
+    [Test]
+    procedure PredicateWithoutMatchClearsSelection;
 
     [Test]
     procedure ControlWithoutColumnsRaises;
@@ -488,6 +495,29 @@ begin
   FBinding.Select(FEntities[1]);
   FBinding.Apply(FEntities);
   Assert.AreSame(FEntities[1], FBinding.Selected);
+end;
+
+procedure TTSQLiteListBindingTests.SelectWithPredicateChoosesTheMatch;
+begin
+  FBinding.Apply(FEntities);
+  FBinding.Select(
+    function(const ARow: TTestListRow): Boolean
+    begin
+      result := ARow.Code = 'C';
+    end);
+  Assert.AreSame(FEntities[2], FBinding.Selected);
+end;
+
+procedure TTSQLiteListBindingTests.PredicateWithoutMatchClearsSelection;
+begin
+  FBinding.Apply(FEntities);
+  FBinding.Select(FEntities[0]);
+  FBinding.Select(
+    function(const ARow: TTestListRow): Boolean
+    begin
+      result := ARow.Code = 'Z';
+    end);
+  Assert.IsNull(FBinding.Selected);
 end;
 
 procedure TTSQLiteListBindingTests.ControlWithoutColumnsRaises;

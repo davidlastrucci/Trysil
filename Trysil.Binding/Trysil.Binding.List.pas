@@ -22,6 +22,7 @@ uses
   System.Generics.Defaults,
 
   Trysil.Rtti,
+  Trysil.Generics.Collections,
   Trysil.Binding.Attributes,
   Trysil.Binding.Converter,
   Trysil.Binding.Exceptions;
@@ -108,7 +109,8 @@ type
       const APropertyPath: String; const AFormat: String); overload;
     procedure Apply(const AEntities: TEnumerable<T>);
     procedure Sort(const AColumn: Integer; const ADescending: Boolean);
-    procedure Select(const AEntity: T);
+    procedure Select(const AEntity: T); overload;
+    procedure Select(const APredicate: TTPredicate<T>); overload;
 
     property Selected: T read GetSelected;
     property SortColumn: Integer read FSortColumn;
@@ -443,6 +445,18 @@ end;
 procedure TTListBinding<T>.Select(const AEntity: T);
 begin
   SelectEntity(AEntity);
+end;
+
+procedure TTListBinding<T>.Select(const APredicate: TTPredicate<T>);
+var
+  LFound: T;
+  LEntity: T;
+begin
+  LFound := nil;
+  for LEntity in FEntities do
+    if (not Assigned(LFound)) and APredicate(LEntity) then
+      LFound := LEntity;
+  SelectEntity(LFound);
 end;
 
 function TTListBinding<T>.GetSelected: T;

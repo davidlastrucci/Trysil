@@ -31,6 +31,7 @@ uses
   Vcl.ComCtrls,
   Vcl.Buttons,
   Vcl.ImgList,
+  Trysil.Types,
   Trysil.Context,
   Trysil.Generics.Collections,
   Trysil.Binding.Vcl.ListView,
@@ -51,6 +52,7 @@ type
     FBinding: TTListViewBinding<TBrand>;
 
     function GetSelectedBrand: TBrand;
+    procedure SelectBrand(const AID: TTPrimaryKey);
   strict protected
     procedure LoadList; override;
     procedure NewItem; override;
@@ -112,14 +114,28 @@ end;
 procedure TBrandView.EditItem;
 var
   LBrand: TBrand;
+  LID: TTPrimaryKey;
 begin
   LBrand := GetSelectedBrand;
   if Assigned(LBrand) then
   begin
+    LID := LBrand.ID;
     Context.Refresh<TBrand>(LBrand);
     if TBrandDialog.Edit(Context, LBrand) then
+    begin
       LoadList;
+      SelectBrand(LID);
+    end;
   end;
+end;
+
+procedure TBrandView.SelectBrand(const AID: TTPrimaryKey);
+begin
+  FBinding.Select(
+    function(const ABrand: TBrand): Boolean
+    begin
+      result := ABrand.ID = AID;
+    end);
 end;
 
 procedure TBrandView.DeleteItem;

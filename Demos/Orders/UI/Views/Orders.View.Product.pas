@@ -31,6 +31,7 @@ uses
   Vcl.ComCtrls,
   Vcl.Buttons,
   Vcl.ImgList,
+  Trysil.Types,
   Trysil.Context,
   Trysil.Generics.Collections,
   Trysil.Binding.Vcl.ListView,
@@ -50,6 +51,7 @@ type
     FBinding: TTListViewBinding<TProduct>;
 
     function GetSelectedProduct: TProduct;
+    procedure SelectProduct(const AID: TTPrimaryKey);
   strict protected
     procedure LoadList; override;
     procedure NewItem; override;
@@ -112,14 +114,28 @@ end;
 procedure TProductView.EditItem;
 var
   LProduct: TProduct;
+  LID: TTPrimaryKey;
 begin
   LProduct := GetSelectedProduct;
   if Assigned(LProduct) then
   begin
+    LID := LProduct.ID;
     Context.Refresh<TProduct>(LProduct);
     if TProductDialog.Edit(Context, LProduct) then
+    begin
       LoadList;
+      SelectProduct(LID);
+    end;
   end;
+end;
+
+procedure TProductView.SelectProduct(const AID: TTPrimaryKey);
+begin
+  FBinding.Select(
+    function(const AProduct: TProduct): Boolean
+    begin
+      result := AProduct.ID = AID;
+    end);
 end;
 
 procedure TProductView.DeleteItem;

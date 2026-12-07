@@ -128,6 +128,7 @@ procedure TTListViewBinding<T>.SelectEntity(const AEntity: T);
 var
   LItem: TListItem;
 begin
+  FListView.Selected := nil;
   for LItem in FListView.Items do
     if LItem.Data = Pointer(AEntity) then
     begin

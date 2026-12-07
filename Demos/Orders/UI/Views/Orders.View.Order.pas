@@ -31,6 +31,7 @@ uses
   Vcl.ComCtrls,
   Vcl.Buttons,
   Vcl.ImgList,
+  Trysil.Types,
   Trysil.Context,
   Trysil.Filter,
   Trysil.Generics.Collections,
@@ -51,6 +52,7 @@ type
     FBinding: TTListViewBinding<TOrder>;
 
     function GetSelectedOrder: TOrder;
+    procedure SelectOrder(const AID: TTPrimaryKey);
   strict protected
     procedure LoadList; override;
     procedure NewItem; override;
@@ -114,14 +116,28 @@ end;
 procedure TOrderView.EditItem;
 var
   LOrder: TOrder;
+  LID: TTPrimaryKey;
 begin
   LOrder := GetSelectedOrder;
   if Assigned(LOrder) then
   begin
+    LID := LOrder.ID;
     Context.Refresh<TOrder>(LOrder);
     if TOrderDialog.Edit(Context, LOrder) then
+    begin
       LoadList;
+      SelectOrder(LID);
+    end;
   end;
+end;
+
+procedure TOrderView.SelectOrder(const AID: TTPrimaryKey);
+begin
+  FBinding.Select(
+    function(const AOrder: TOrder): Boolean
+    begin
+      result := AOrder.ID = AID;
+    end);
 end;
 
 procedure TOrderView.DeleteItem;

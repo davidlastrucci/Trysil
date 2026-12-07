@@ -31,6 +31,7 @@ uses
   Vcl.ComCtrls,
   Vcl.Buttons,
   Vcl.ImgList,
+  Trysil.Types,
   Trysil.Context,
   Trysil.Filter,
   Trysil.Generics.Collections,
@@ -63,6 +64,7 @@ type
     FBinding: TTListViewBinding<TCustomer>;
 
     function GetSelectedCustomer: TCustomer;
+    procedure SelectCustomer(const AID: TTPrimaryKey);
 
     procedure RestoreItem;
   strict protected
@@ -188,14 +190,28 @@ end;
 procedure TCustomerView.EditItem;
 var
   LCustomer: TCustomer;
+  LID: TTPrimaryKey;
 begin
   LCustomer := GetSelectedCustomer;
   if Assigned(LCustomer) then
   begin
+    LID := LCustomer.ID;
     Context.Refresh<TCustomer>(LCustomer);
     if TCustomerDialog.Edit(Context, LCustomer) then
+    begin
       LoadList;
+      SelectCustomer(LID);
+    end;
   end;
+end;
+
+procedure TCustomerView.SelectCustomer(const AID: TTPrimaryKey);
+begin
+  FBinding.Select(
+    function(const ACustomer: TCustomer): Boolean
+    begin
+      result := ACustomer.ID = AID;
+    end);
 end;
 
 procedure TCustomerView.DeleteItem;
