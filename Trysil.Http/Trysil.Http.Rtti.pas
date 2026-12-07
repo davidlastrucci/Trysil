@@ -95,7 +95,6 @@ type
     function GetName: String;
   private // internal
     property Name: String read GetName;
-    property RttiMethod: TRttiMethod read FMethod;
   public
     constructor Create(
       const AMethod: TRttiMethod;
@@ -112,6 +111,7 @@ type
 
     procedure Execute(const AObject: TObject; const AParams: TArray<Integer>);
 
+    property RttiMethod: TRttiMethod read FMethod;
     property ControllerID: TTHttpControllerID read FControllerID;
     property AuthorizationType: TTHttpAuthorizationType read FAuthorizationType;
     property Areas: TList<String> read FAreas;

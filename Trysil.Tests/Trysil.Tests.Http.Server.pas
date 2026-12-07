@@ -290,6 +290,39 @@ type
     procedure Get;
   end;
 
+{ TTestReadingAttribute }
+
+  TTestReadingAttribute = class(TCustomAttribute)
+  end;
+
+{ TTestGuardedController }
+
+  TTestGuardedController = class(TTHttpController<TTestHttpContext>)
+  strict private
+    class var FSeenMethod: String;
+    class var FSeenReading: Boolean;
+    class var FRefuse: Boolean;
+    class var FExecuted: Boolean;
+  public
+    procedure BeforeExecute(const AMethod: TRttiMethod); override;
+
+    [TGet]
+    [TTestReading]
+    procedure Load;
+
+    [TPut]
+    procedure Change;
+
+    [TDelete]
+    [TArea('admin')]
+    procedure Remove;
+
+    class property SeenMethod: String read FSeenMethod write FSeenMethod;
+    class property SeenReading: Boolean read FSeenReading write FSeenReading;
+    class property Refuse: Boolean read FRefuse write FRefuse;
+    class property Executed: Boolean read FExecuted write FExecuted;
+  end;
+
 { TTestAuthentication }
 
   TTestAuthentication = class(TTHttpAbstractAuthentication<TTestHttpContext>)
@@ -414,6 +447,10 @@ type
     procedure DenyAuthentication;
     function PreflightHeaders(const AUri: String): String;
     function BodyOf(const AUri: String): String;
+    function HeaderOf(
+      const AUri: String;
+      const ACommandType: THTTPCommandType;
+      const AName: String): String;
     function StatusOf(const AUri: String): Integer; overload;
     function StatusOf(
       const AUri: String;
@@ -539,6 +576,24 @@ type
 
     [Test]
     procedure AValidationFailureCarriesTheStatusAndTheReason;
+
+    [Test]
+    procedure BeforeExecuteSeesTheMethodAboutToRun;
+
+    [Test]
+    procedure BeforeExecuteRunsAfterTheAreaCheck;
+
+    [Test]
+    procedure ARefusalInBeforeExecuteStopsTheMethod;
+
+    [Test]
+    procedure AHeaderAddedInBeforeExecuteSurvivesAnError;
+
+    [Test]
+    procedure AnExposedHeaderGoesOnEveryResponse;
+
+    [Test]
+    procedure NoExposedHeaderByDefault;
   end;
 
 { TTHttpCappedStreamTests }
@@ -719,103 +774,6 @@ begin
     ARequest.User.Areas.Add(FGrantedArea);
 end;
 
-{ TTHttpServerStartTests }
-
-procedure TTHttpServerStartTests.Setup;
-begin
-  FServer := TTHttpServer<TTestHttpContext>.Create;
-  FServer.Port := 0;
-end;
-
-procedure TTHttpServerStartTests.TearDown;
-begin
-  if FServer.Started then
-    FServer.Stop;
-  FServer.Free;
-end;
-
-function TTHttpServerStartTests.TryStart: Boolean;
-begin
-  result := True;
-  FStartError := String.Empty;
-  try
-    FServer.Start;
-  except
-    on E: ETHttpServerException do
-    begin
-      FStartError := E.Message;
-      result := False;
-    end;
-  end;
-end;
-
-procedure
-  TTHttpServerStartTests.StartRefusesAProtectedRouteWithoutAuthentication;
-begin
-  FServer.RegisterController<TTestProtectedController>('/protected');
-
-  Assert.IsFalse(
-    TryStart,
-    'A route that needs authentication with none registered must not start');
-  Assert.IsFalse(
-    FServer.Started,
-    'A refused start must leave nothing listening');
-end;
-
-procedure TTHttpServerStartTests.AllowAnonymousLetsAProtectedRouteStart;
-begin
-  FServer.RegisterController<TTestProtectedController>('/protected');
-  FServer.AllowAnonymous := True;
-
-  Assert.IsTrue(
-    TryStart,
-    'AllowAnonymous is the declared opt-out from the start-up check');
-end;
-
-procedure TTHttpServerStartTests.AnAnonymousRouteDoesNotRequireAuthentication;
-begin
-  FServer.RegisterController<TTestAnonymousController>('/open');
-
-  Assert.IsTrue(
-    TryStart,
-    'A route marked TTHttpAuthorizationType.None protects nothing');
-end;
-
-procedure TTHttpServerStartTests.StartRefusesAnAreaWithoutAuthentication;
-begin
-  FServer.RegisterController<TTestAreaController>('/admin');
-  FServer.AllowAnonymous := True;
-
-  Assert.IsFalse(
-    TryStart,
-    'Without an authentication class there is no user, so an area ' +
-    'restricts nothing and the attribute lies');
-  Assert.IsFalse(FServer.Started);
-end;
-
-procedure TTHttpServerStartTests.AnAreaStartsWhenAuthenticationIsRegistered;
-begin
-  FServer.RegisterController<TTestAreaController>('/admin');
-  FServer.RegisterAuthentication<TTestAuthentication>();
-
-  Assert.IsTrue(TryStart, 'With an authentication class the area is checked');
-end;
-
-procedure TTHttpServerStartTests.StartRefusesAnAreaOnAnAnonymousRoute;
-begin
-  FServer.RegisterController<TTestAnonymousAreaController>('/admin');
-  FServer.RegisterAuthentication<TTestAuthentication>();
-
-  Assert.IsFalse(
-    TryStart,
-    'Authentication does not run on a route marked None, so its user ' +
-    'carries no area and the route answers 403 to everyone forever');
-  Assert.IsTrue(
-    FStartError.StartsWith('Route /admin'),
-    'The refusal must name the offending route');
-  Assert.IsFalse(FServer.Started);
-end;
-
 { TTestMixedCaseAreaController }
 
 procedure TTestMixedCaseAreaController.Get;
@@ -987,6 +945,134 @@ end;
 procedure TTestJSonBadBodyController.Get;
 begin
   raise ETJSonException.Create('JSon is not an object.');
+end;
+
+{ TTestGuardedController }
+
+procedure TTestGuardedController.BeforeExecute(const AMethod: TRttiMethod);
+var
+  LAttribute: TCustomAttribute;
+begin
+  FSeenMethod := AMethod.Name;
+  FSeenReading := False;
+  for LAttribute in AMethod.GetAttributes do
+    if LAttribute is TTestReadingAttribute then
+      FSeenReading := True;
+  FResponse.AddHeader('X-Guard', 'seen');
+  if FRefuse then
+    raise ETHttpForbidden.Create('Refused').WithCode('test.refused');
+end;
+
+procedure TTestGuardedController.Load;
+begin
+  FExecuted := True;
+end;
+
+procedure TTestGuardedController.Change;
+begin
+  raise ETHttpConflict.Create('Changed elsewhere');
+end;
+
+procedure TTestGuardedController.Remove;
+begin
+  FExecuted := True;
+end;
+
+{ TTHttpServerStartTests }
+
+procedure TTHttpServerStartTests.Setup;
+begin
+  FServer := TTHttpServer<TTestHttpContext>.Create;
+  FServer.Port := 0;
+end;
+
+procedure TTHttpServerStartTests.TearDown;
+begin
+  if FServer.Started then
+    FServer.Stop;
+  FServer.Free;
+end;
+
+function TTHttpServerStartTests.TryStart: Boolean;
+begin
+  result := True;
+  FStartError := String.Empty;
+  try
+    FServer.Start;
+  except
+    on E: ETHttpServerException do
+    begin
+      FStartError := E.Message;
+      result := False;
+    end;
+  end;
+end;
+
+procedure
+  TTHttpServerStartTests.StartRefusesAProtectedRouteWithoutAuthentication;
+begin
+  FServer.RegisterController<TTestProtectedController>('/protected');
+
+  Assert.IsFalse(
+    TryStart,
+    'A route that needs authentication with none registered must not start');
+  Assert.IsFalse(
+    FServer.Started,
+    'A refused start must leave nothing listening');
+end;
+
+procedure TTHttpServerStartTests.AllowAnonymousLetsAProtectedRouteStart;
+begin
+  FServer.RegisterController<TTestProtectedController>('/protected');
+  FServer.AllowAnonymous := True;
+
+  Assert.IsTrue(
+    TryStart,
+    'AllowAnonymous is the declared opt-out from the start-up check');
+end;
+
+procedure TTHttpServerStartTests.AnAnonymousRouteDoesNotRequireAuthentication;
+begin
+  FServer.RegisterController<TTestAnonymousController>('/open');
+
+  Assert.IsTrue(
+    TryStart,
+    'A route marked TTHttpAuthorizationType.None protects nothing');
+end;
+
+procedure TTHttpServerStartTests.StartRefusesAnAreaWithoutAuthentication;
+begin
+  FServer.RegisterController<TTestAreaController>('/admin');
+  FServer.AllowAnonymous := True;
+
+  Assert.IsFalse(
+    TryStart,
+    'Without an authentication class there is no user, so an area ' +
+    'restricts nothing and the attribute lies');
+  Assert.IsFalse(FServer.Started);
+end;
+
+procedure TTHttpServerStartTests.AnAreaStartsWhenAuthenticationIsRegistered;
+begin
+  FServer.RegisterController<TTestAreaController>('/admin');
+  FServer.RegisterAuthentication<TTestAuthentication>();
+
+  Assert.IsTrue(TryStart, 'With an authentication class the area is checked');
+end;
+
+procedure TTHttpServerStartTests.StartRefusesAnAreaOnAnAnonymousRoute;
+begin
+  FServer.RegisterController<TTestAnonymousAreaController>('/admin');
+  FServer.RegisterAuthentication<TTestAuthentication>();
+
+  Assert.IsFalse(
+    TryStart,
+    'Authentication does not run on a route marked None, so its user ' +
+    'carries no area and the route answers 403 to everyone forever');
+  Assert.IsTrue(
+    FStartError.StartsWith('Route /admin'),
+    'The refusal must name the offending route');
+  Assert.IsFalse(FServer.Started);
 end;
 
 procedure TTHttpServerStartTests.StartRefusesAnAreaDeclaredOnTheClass;
@@ -1221,6 +1307,7 @@ begin
   RegisterController(TypeInfo(TTestYearArchiveController), '/archive');
   RegisterController(TypeInfo(TTestAnyArchiveController), '/archive');
   RegisterController(TypeInfo(TTestFileController), '/file');
+  RegisterController(TypeInfo(TTestGuardedController), '/guarded');
   FListener := TTHttpListener<TTestHttpContext>.Create(
     FCors, FRttiControllers, FLog);
   FRttiAuthentication := nil;
@@ -1229,6 +1316,10 @@ end;
 procedure TTHttpListenerTests.TearDown;
 begin
   TTestAuthentication.GrantedArea := String.Empty;
+  TTestGuardedController.SeenMethod := String.Empty;
+  TTestGuardedController.SeenReading := False;
+  TTestGuardedController.Refuse := False;
+  TTestGuardedController.Executed := False;
   FListener.Free;
   if Assigned(FRttiAuthentication) then
     FRttiAuthentication.Free;
@@ -1891,6 +1982,109 @@ begin
     'Without Max-Age the browser repeats the preflight before every ' +
     'non-simple request, which doubles the round trips of the whole ' +
     'application');
+end;
+
+function TTHttpListenerTests.HeaderOf(
+  const AUri: String;
+  const ACommandType: THTTPCommandType;
+  const AName: String): String;
+var
+  LMessage: TTestHttpMessage;
+begin
+  LMessage := TTestHttpMessage.Create(AUri, ACommandType, String.Empty);
+  try
+    FListener.HandleRequest(LMessage.Request, LMessage.Response);
+    result := LMessage.ResponseInfo.CustomHeaders.Values[AName];
+  finally
+    LMessage.Free;
+  end;
+end;
+
+procedure TTHttpListenerTests.BeforeExecuteSeesTheMethodAboutToRun;
+begin
+  Assert.AreEqual<Integer>(
+    TTHttpStatusCodeTypes.OK,
+    StatusOf('/guarded'),
+    'A controller that lets BeforeExecute pass is served as before');
+  Assert.AreEqual(
+    'Load',
+    TTestGuardedController.SeenMethod,
+    'The hook receives the method the router is about to invoke');
+  Assert.IsTrue(
+    TTestGuardedController.SeenReading,
+    'and can read the attributes the application put on it');
+  Assert.IsTrue(TTestGuardedController.Executed);
+end;
+
+procedure TTHttpListenerTests.BeforeExecuteRunsAfterTheAreaCheck;
+begin
+  GrantArea('reader');
+
+  Assert.AreEqual<Integer>(
+    TTHttpStatusCodeTypes.Forbidden,
+    StatusOf('/guarded', hcDELETE),
+    'Precondition: the user does not hold the area of the route');
+  Assert.IsTrue(
+    TTestGuardedController.SeenMethod.IsEmpty,
+    'Authentication and areas come first, so the hook only sees requests ' +
+    'that already passed them');
+end;
+
+procedure TTHttpListenerTests.ARefusalInBeforeExecuteStopsTheMethod;
+var
+  LMessage: TTestHttpMessage;
+begin
+  TTestGuardedController.Refuse := True;
+
+  LMessage := TTestHttpMessage.Create('/guarded', hcGET, String.Empty);
+  try
+    FListener.HandleRequest(LMessage.Request, LMessage.Response);
+
+    Assert.AreEqual<Integer>(
+      TTHttpStatusCodeTypes.Forbidden,
+      LMessage.Response.StatusCode,
+      'An ETHttpException raised by the hook becomes its own response');
+    Assert.IsTrue(
+      LMessage.Response.Content.Contains('"code":"test.refused"'),
+      'and the code set with WithCode reaches the body');
+  finally
+    LMessage.Free;
+  end;
+
+  Assert.IsFalse(
+    TTestGuardedController.Executed,
+    'A refusal in the hook means the method never runs');
+end;
+
+procedure TTHttpListenerTests.AHeaderAddedInBeforeExecuteSurvivesAnError;
+begin
+  Assert.AreEqual(
+    'seen',
+    HeaderOf('/guarded', hcPUT, 'X-Guard'),
+    'The hook runs before the headers are marked, so what it adds is kept ' +
+    'when the method raises and the response is reset to the mark');
+end;
+
+procedure TTHttpListenerTests.AnExposedHeaderGoesOnEveryResponse;
+begin
+  FCors.Config.ExposeHeaders := 'X-License';
+
+  Assert.AreEqual(
+    'X-License',
+    HeaderOf('/guarded', hcGET, 'Access-Control-Expose-Headers'),
+    'A browser script reads a non-simple header only if it is exposed');
+  Assert.AreEqual(
+    'X-License',
+    HeaderOf('/guarded', hcPUT, 'Access-Control-Expose-Headers'),
+    'and an error response is still read by the same script');
+end;
+
+procedure TTHttpListenerTests.NoExposedHeaderByDefault;
+begin
+  Assert.AreEqual(
+    String.Empty,
+    HeaderOf('/guarded', hcGET, 'Access-Control-Expose-Headers'),
+    'Nothing changes for a server that does not set ExposeHeaders');
 end;
 
 { TTHttpCappedStreamTests }

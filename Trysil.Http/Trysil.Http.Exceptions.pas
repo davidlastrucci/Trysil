@@ -32,6 +32,7 @@ type
   ETHttpException = class(ETException)
   strict private
     FStatusCode: Integer;
+    FCode: String;
   public
     constructor CreateFmt(
       const AStatusCode: Integer;
@@ -41,9 +42,11 @@ type
     constructor Create(
       const AStatusCode: Integer; const AMessage: String);
 
+    function WithCode(const ACode: String): ETHttpException;
     function ToJSon(): String;
 
     property StatusCode: Integer read FStatusCode;
+    property Code: String read FCode;
   end;
 
 { ETHttpBadRequest }
@@ -151,6 +154,12 @@ begin
   FStatusCode := AStatusCode;
 end;
 
+function ETHttpException.WithCode(const ACode: String): ETHttpException;
+begin
+  FCode := ACode;
+  result := Self;
+end;
+
 function ETHttpException.ToJSon: String;
 var
   LResult: TJSonObject;
@@ -159,6 +168,8 @@ begin
   try
     LResult.AddPair('status', TJSonNumber.Create(FStatusCode));
     LResult.AddPair('message', Self.Message);
+    if not FCode.IsEmpty then
+      LResult.AddPair('code', FCode);
     result := LResult.ToJSon();
   finally
     LResult.Free;

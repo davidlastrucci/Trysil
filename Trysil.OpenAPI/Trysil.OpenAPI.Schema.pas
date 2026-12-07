@@ -332,6 +332,7 @@ begin
   LProperties := AddObject(AJSon, 'properties');
   AddTyped(LProperties, 'status', 'integer');
   AddTyped(LProperties, 'message', 'string');
+  AddTyped(LProperties, 'code', 'string');
   AddTyped(LProperties, 'taskId', 'string');
   AddStrings(AJSon, 'required', ['status', 'message']);
 end;

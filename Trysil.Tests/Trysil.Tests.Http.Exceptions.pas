@@ -52,6 +52,15 @@ type
     procedure ToJSonContainsStatusAndMessage;
 
     [Test]
+    procedure ToJSonHasNoCodeByDefault;
+
+    [Test]
+    procedure ToJSonCarriesTheCodeWhenSet;
+
+    [Test]
+    procedure WithCodeRaisesTheSameException;
+
+    [Test]
     procedure ErrorResponseHidesTheExceptionDetail;
 
     [Test]
@@ -175,6 +184,85 @@ begin
   finally
     LObj.Free;
   end;
+end;
+
+procedure TTHttpExceptionTests.ToJSonHasNoCodeByDefault;
+var
+  LException: ETHttpForbidden;
+  LJson: String;
+  LObj: TJSonValue;
+begin
+  LException := ETHttpForbidden.Create('forbidden');
+  try
+    LJson := LException.ToJSon;
+  finally
+    LException.Free;
+  end;
+
+  LObj := TJSonObject.ParseJSonValue(LJson);
+  try
+    Assert.IsFalse(
+      Assigned(TJSonObject(LObj).FindValue('code')),
+      'Without WithCode the body stays the one every client already reads');
+    Assert.AreEqual<Integer>(2, TJSonObject(LObj).Count);
+  finally
+    LObj.Free;
+  end;
+end;
+
+procedure TTHttpExceptionTests.ToJSonCarriesTheCodeWhenSet;
+var
+  LException: ETHttpException;
+  LJson: String;
+  LObj: TJSonValue;
+begin
+  LException := ETHttpForbidden.Create('forbidden').WithCode(
+    'license.readonly');
+  try
+    LJson := LException.ToJSon;
+  finally
+    LException.Free;
+  end;
+
+  LObj := TJSonObject.ParseJSonValue(LJson);
+  try
+    Assert.AreEqual<Integer>(
+      403, TJSonObject(LObj).GetValue<Integer>('status'));
+    Assert.AreEqual('forbidden', TJSonObject(LObj).GetValue<String>('message'));
+    Assert.AreEqual(
+      'license.readonly',
+      TJSonObject(LObj).GetValue<String>('code'),
+      'The code lets a client tell two 403 apart without reading the text');
+  finally
+    LObj.Free;
+  end;
+end;
+
+procedure TTHttpExceptionTests.WithCodeRaisesTheSameException;
+var
+  LClassName: String;
+  LStatusCode: Integer;
+  LCode: String;
+begin
+  LClassName := String.Empty;
+  LCode := String.Empty;
+  try
+    raise ETHttpConflict.Create('conflict').WithCode('order.closed');
+  except
+    on E: ETHttpException do
+    begin
+      LClassName := E.ClassName;
+      LStatusCode := E.StatusCode;
+      LCode := E.Code;
+    end;
+  end;
+
+  Assert.AreEqual(
+    'ETHttpConflict',
+    LClassName,
+    'WithCode returns the exception itself, so the class is not lost');
+  Assert.AreEqual<Integer>(409, LStatusCode);
+  Assert.AreEqual('order.closed', LCode);
 end;
 
 procedure TTHttpExceptionTests.ErrorResponseHidesTheExceptionDetail;

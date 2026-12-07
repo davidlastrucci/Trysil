@@ -355,6 +355,9 @@ type
     procedure AnErrorReferencesTheErrorSchema;
 
     [Test]
+    procedure TheErrorSchemaHasAnOptionalCode;
+
+    [Test]
     procedure AnErrorShowsItsOwnStatusInTheExample;
 
     [Test]
@@ -988,6 +991,20 @@ begin
     TextAt(['components', 'schemas', 'TTOpenApiError', 'properties',
       'status', 'type']),
     'The status of the error');
+end;
+
+procedure TTOpenApiDocumentTests.TheErrorSchemaHasAnOptionalCode;
+begin
+  Assert.AreEqual(
+    'string',
+    TextAt(['components', 'schemas', 'TTOpenApiError', 'properties',
+      'code', 'type']),
+    'An error raised with WithCode carries an application code');
+  Assert.AreEqual<Integer>(
+    2,
+    TJSonArray(
+      ValueAt(['components', 'schemas', 'TTOpenApiError', 'required'])).Count,
+    'Only status and message are always there: the code is optional');
 end;
 
 procedure TTOpenApiDocumentTests.TheSecurityFollowsTheAuthentication;

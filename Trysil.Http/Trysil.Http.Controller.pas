@@ -15,6 +15,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
+  System.Rtti,
 
   Trysil.Http.Classes;
 
@@ -32,6 +33,8 @@ type
       const AContext: C;
       const ARequest: TTHttpRequest;
       const AResponse: TTHttpResponse); virtual;
+    procedure BeforeExecute(const AMethod: TRttiMethod); virtual;
+
     class function EntityClass: TClass; virtual;
   end;
 
@@ -48,6 +51,10 @@ begin
   FContext := AContext;
   FRequest := ARequest;
   FResponse := AResponse;
+end;
+
+procedure TTHttpController<C>.BeforeExecute(const AMethod: TRttiMethod);
+begin
 end;
 
 class function TTHttpController<C>.EntityClass: TClass;

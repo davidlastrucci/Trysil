@@ -735,6 +735,7 @@ begin
   try
     ReleaseContentStream(AResponseInfo);
     FCors.AddAllowOrigin(AResponseInfo.CustomHeaders);
+    FCors.AddExposeHeaders(AResponseInfo.CustomHeaders);
 
     AResponseInfo.ContentType := TTHttpContentTypes.JSon;
     AResponseInfo.CharSet := TTHttpContentEncodingTypes.Utf8;

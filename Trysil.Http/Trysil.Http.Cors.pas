@@ -32,12 +32,14 @@ type
   strict private
     FAllowHeaders: String;
     FAllowOrigin: String;
+    FExposeHeaders: String;
     FMaxAge: Integer;
   public
     constructor Create;
 
     property AllowHeaders: String read FAllowHeaders write FAllowHeaders;
     property AllowOrigin: String read FAllowOrigin write FAllowOrigin;
+    property ExposeHeaders: String read FExposeHeaders write FExposeHeaders;
     property MaxAge: Integer read FMaxAge write FMaxAge;
   end;
 
@@ -87,6 +89,7 @@ type
     const CorsAllowHeaders: String = 'Access-Control-Allow-Headers';
     const CorsAllowMethods: String = 'Access-Control-Allow-Methods';
     const CorsAllowOrigin: String = 'Access-Control-Allow-Origin';
+    const CorsExposeHeaders: String = 'Access-Control-Expose-Headers';
     const CorsMaxAge: String = 'Access-Control-Max-Age';
   strict private
     FConfig: TTHttpCorsConfig;
@@ -112,10 +115,21 @@ type
     procedure AddAllowOrigin(const AResponse: TTHttpResponse); overload;
     procedure AddAllowOrigin(const AHeaders: TIdHeaderList); overload;
 
+    procedure AddExposeHeaders(const AResponse: TTHttpResponse); overload;
+    procedure AddExposeHeaders(const AHeaders: TIdHeaderList); overload;
+
     property Config: TTHttpCorsConfig read FConfig;
   end;
 
 implementation
+
+{ TTHttpCorsConfig }
+
+constructor TTHttpCorsConfig.Create;
+begin
+  inherited Create;
+  FMaxAge := DefaultMaxAge;
+end;
 
 { TTHttpCorsValues }
 
@@ -283,6 +297,19 @@ begin
     AResponse.AddHeader(CorsAllowOrigin, FConfig.AllowOrigin);
 end;
 
+procedure TTHttpCors.AddExposeHeaders(const AHeaders: TIdHeaderList);
+begin
+  if (not FConfig.ExposeHeaders.IsEmpty) and
+    AHeaders.Values[CorsExposeHeaders].IsEmpty then
+    AHeaders.AddValue(CorsExposeHeaders, FConfig.ExposeHeaders);
+end;
+
+procedure TTHttpCors.AddExposeHeaders(const AResponse: TTHttpResponse);
+begin
+  if not FConfig.ExposeHeaders.IsEmpty then
+    AResponse.AddHeader(CorsExposeHeaders, FConfig.ExposeHeaders);
+end;
+
 procedure TTHttpCors.AddCorsHeaders(
   const AUri: String; const AResponse: TTHttpResponse);
 var
@@ -316,12 +343,6 @@ procedure TTHttpCors.AddMaxAge(const AResponse: TTHttpResponse);
 begin
   if FConfig.MaxAge > 0 then
     AResponse.AddHeader(CorsMaxAge, FConfig.MaxAge.ToString());
-end;
-
-constructor TTHttpCorsConfig.Create;
-begin
-  inherited Create;
-  FMaxAge := DefaultMaxAge;
 end;
 
 end.

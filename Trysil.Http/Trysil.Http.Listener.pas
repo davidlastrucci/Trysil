@@ -198,6 +198,7 @@ begin
         LContext, ARequest, AResponse);
       if Assigned(LController) then
         try
+          LController.BeforeExecute(LRttiControllerMethod.Method.RttiMethod);
           AResponse.MarkHeaders;
           LRttiControllerMethod.Method.Execute(LController, LParams.ToArray);
         finally
@@ -284,6 +285,7 @@ end;
 procedure TTHttpListener<C>.InitializeResponse(const AResponse: TTHttpResponse);
 begin
   FCors.AddAllowOrigin(AResponse);
+  FCors.AddExposeHeaders(AResponse);
   AResponse.StatusCode := TTHttpStatusCodeTypes.OK;
   AResponse.ContentType := TTHttpContentTypes.JSon;
   AResponse.ContentEncoding := TTHttpContentEncodingTypes.Utf8;
