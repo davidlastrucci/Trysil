@@ -2,12 +2,10 @@ program Demo;
 
 uses
   Vcl.Forms,
-  Trysil.Vcl.ListView in '..\..\Trysil.UI\Trysil.Vcl.ListView.pas',
   Demo.Config in 'Demo.Config.pas',
   Demo.Model in 'Demo.Model.pas',
   Demo.MainForm in 'Demo.MainForm.pas' {MainForm},
-  Demo.EditDialog in 'Demo.EditDialog.pas' {EditDialog},
-  Demo.ListView in 'Demo.ListView.pas';
+  Demo.EditDialog in 'Demo.EditDialog.pas' {EditDialog};
 
 {$R *.res}
 

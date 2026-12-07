@@ -10,6 +10,8 @@
 *)
 unit Demo.MainForm;
 
+{$WARN UNKNOWN_CUSTOM_ATTRIBUTE ERROR}
+
 interface
 
 uses
@@ -28,6 +30,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.ImgList,
+  Vcl.ComCtrls,
   Vcl.WinXCtrls,
   FireDAC.ConsoleUI.Wait,
   FireDAC.VCLUI.Wait,
@@ -37,11 +40,11 @@ uses
   Trysil.Data.FireDAC.SQLite,
   Trysil.Context,
   Trysil.Generics.Collections,
-  Trysil.Vcl.ListView,
+  Trysil.Binding.Attributes,
+  Trysil.Binding.Vcl.ListView,
 
   Demo.DatabaseBuilder,
   Demo.Model,
-  Demo.ListView,
   Demo.EditDialog;
 
 type
@@ -57,7 +60,13 @@ type
     DeleteButton: TButton;
     SearchTextbox: TSearchBox;
     ImageList: TImageList;
-    ListViewContainer: TPanel;
+    [TBindColumn('ID')]
+    [TBindColumn('Firstname')]
+    [TBindColumn('Lastname')]
+    [TBindColumn('Company')]
+    [TBindColumn('Email')]
+    [TBindColumn('Phone')]
+    MasterDataListView: TListView;
     StatusBar: TPanel;
     SelectedPanel: TPanel;
     CounterPanel: TPanel;
@@ -68,16 +77,18 @@ type
     procedure EditButtonClick(Sender: TObject);
     procedure DeleteButtonClick(Sender: TObject);
     procedure SearchTextboxInvokeSearch(Sender: TObject);
+    procedure MasterDataListViewDblClick(Sender: TObject);
+    procedure MasterDataListViewSelectItem(
+      Sender: TObject; Item: TListItem; Selected: Boolean);
   strict private
     FCreateDatabase: Boolean;
     FConnection: TTConnection;
     FContext: TTContext;
     FMasterData: TTList<TTMasterData>;
-    FMasterDataListView: TTMasterDataListView;
+    FBinding: TTListViewBinding<TTMasterData>;
 
-    procedure MasterDataListViewItemChanged(const ASelected: TTMasterData);
-    procedure MasterDataListViewOnDblClick(Sender: TObject);
-
+    function SearchPredicate: TTPredicate<TTMasterData>;
+    procedure ShowSelected;
     procedure RefreshListView;
   public
     constructor Create(AOwner: TComponent); override;
@@ -109,12 +120,12 @@ begin
   FContext := TTContext.Create(FConnection);
 
   FMasterData := TTList<TTMasterData>.Create;
-  FMasterDataListView := TTMasterDataListView.Create(nil, ListViewContainer);
 end;
 
 destructor TMainForm.Destroy;
 begin
-  FMasterDataListView.Free;
+  if Assigned(FBinding) then
+    FBinding.Free;
   FMasterData.Free;
   FContext.Free;
   FConnection.Free;
@@ -126,41 +137,76 @@ begin
   inherited AfterConstruction;
   if FCreateDatabase then
     TDatabaseBuilder.BuildDatabase(FConnection);
-  FMasterDataListView.SmallImages := ImageList;
-  FMasterDataListView.OnItemChanged := MasterDataListViewItemChanged;
-  FMasterDataListView.OnDblClick := MasterDataListViewOnDblClick;
+  FBinding := TTListViewBinding<TTMasterData>.Create(
+    Self, MasterDataListView);
 end;
 
 procedure TMainForm.ApplicationEventsIdle(Sender: TObject; var Done: Boolean);
 var
   LEntity: TTMasterData;
 begin
-  if Assigned(FMasterDataListView) then
+  if Assigned(FBinding) then
   begin
-    LEntity := FMasterDataListView.SelectedEntity;
+    LEntity := FBinding.Selected;
     EditButton.Enabled := Assigned(LEntity);
     DeleteButton.Enabled := Assigned(LEntity);
   end;
   Done := True;
 end;
 
-procedure TMainForm.MasterDataListViewItemChanged(const ASelected: TTMasterData);
+procedure TMainForm.MasterDataListViewSelectItem(
+  Sender: TObject; Item: TListItem; Selected: Boolean);
 begin
-  SelectedPanel.Caption := '';
-  if Assigned(ASelected) then
-    SelectedPanel.Caption := ASelected.ToString();
+  ShowSelected;
 end;
 
-procedure TMainForm.MasterDataListViewOnDblClick(Sender: TObject);
+procedure TMainForm.MasterDataListViewDblClick(Sender: TObject);
 begin
   EditButton.Click;
 end;
 
-procedure TMainForm.RefreshListView;
+procedure TMainForm.ShowSelected;
 begin
-  FMasterDataListView.BindData(FMasterData, SearchTextbox.Text);
-  CounterPanel.Caption := Format('%d di %d', [
-    FMasterDataListView.Items.Count, FMasterData.Count]);
+  SelectedPanel.Caption := '';
+  if Assigned(FBinding.Selected) then
+    SelectedPanel.Caption := FBinding.Selected.ToString();
+end;
+
+function TMainForm.SearchPredicate: TTPredicate<TTMasterData>;
+var
+  LSearchText: String;
+begin
+  LSearchText := SearchTextbox.Text.ToLower();
+  result := function(const AItem: TTMasterData): Boolean
+  begin
+    result := LSearchText.IsEmpty or
+      AItem.Firstname.ToLower().Contains(LSearchText) or
+      AItem.Lastname.ToLower().Contains(LSearchText) or
+      AItem.Company.ToLower().Contains(LSearchText) or
+      AItem.Email.ToLower().Contains(LSearchText) or
+      AItem.Phone.ToLower().Contains(LSearchText);
+  end;
+end;
+
+procedure TMainForm.RefreshListView;
+var
+  LPredicate: TTPredicate<TTMasterData>;
+  LFound: TTList<TTMasterData>;
+  LEntity: TTMasterData;
+begin
+  LPredicate := SearchPredicate;
+  LFound := TTList<TTMasterData>.Create;
+  try
+    for LEntity in FMasterData do
+      if LPredicate(LEntity) then
+        LFound.Add(LEntity);
+    FBinding.Apply(LFound);
+    CounterPanel.Caption := Format('%d di %d', [
+      LFound.Count, FMasterData.Count]);
+  finally
+    LFound.Free;
+  end;
+  ShowSelected;
 end;
 
 procedure TMainForm.OpenButtonClick(Sender: TObject);
@@ -184,7 +230,7 @@ procedure TMainForm.EditButtonClick(Sender: TObject);
 var
   LEntity: TTMasterData;
 begin
-  LEntity := FMasterDataListView.SelectedEntity;
+  LEntity := FBinding.Selected;
   if Assigned(LEntity) then
     if TEditDialog.Edit(FContext, FMasterData, LEntity) then
       RefreshListView;
@@ -194,7 +240,7 @@ procedure TMainForm.DeleteButtonClick(Sender: TObject);
 var
   LEntity: TTMasterData;
 begin
-  LEntity := FMasterDataListView.SelectedEntity;
+  LEntity := FBinding.Selected;
   if Assigned(LEntity) then
     if Application.MessageBox(
       PChar(Format('Eliminare "%s"?', [LEntity.ToString()])),

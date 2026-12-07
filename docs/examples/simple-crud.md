@@ -14,7 +14,6 @@ Demos/Simple.SQLite/
   Demo.Model.pas          - Entity definition
   Demo.MainForm.pas       - Main form with CRUD
   Demo.EditDialog.pas     - Insert/Edit dialog
-  Demo.ListView.pas       - ListView binding
   Demo.DatabaseBuilder.pas - Schema creation
 ```
 
@@ -230,7 +229,7 @@ procedure TMainForm.DeleteButtonClick(Sender: TObject);
 var
   LEntity: TTMasterData;
 begin
-  LEntity := FMasterDataListView.SelectedEntity;
+  LEntity := FBinding.Selected;
   if Assigned(LEntity) then
     if Application.MessageBox(
       PChar(Format('Eliminare "%s"?', [LEntity.ToString()])),
@@ -246,61 +245,48 @@ end;
 
 ## ListView Binding
 
-The demo uses `TTListView<T>` from `Trysil.Vcl.ListView` -- a generic VCL ListView wrapper that binds entity lists to columns via property names. The `TTMasterDataListView` subclass adds columns and an optional client-side search predicate.
-
-!!! note "`TTListView<T>` is demo code, not part of the library"
-    `Trysil.UI/Trysil.Vcl.ListView.pas` is in no package: the demos compile it
-    from source and the units installed by [Installation](../getting-started/installation.md)
-    do not include it. Copy the unit into your project if you want it, and
-    treat it as an example rather than as an API with a compatibility promise.
+The list is a plain `TListView` designed on the form, columns included, and filled by [List Binding](../guide/list-binding.md): one `[TBindColumn]` per column on the field, in column order.
 
 ```pascal
-TTMasterDataListView = class(TTListView<TTMasterData>)
-public
-  procedure BindData(
-    const AData: TTList<TTMasterData>; const ASearchText: String);
-end;
+[TBindColumn('ID')]
+[TBindColumn('Firstname')]
+[TBindColumn('Lastname')]
+[TBindColumn('Company')]
+[TBindColumn('Email')]
+[TBindColumn('Phone')]
+MasterDataListView: TListView;
 ```
 
-Columns are defined in `AfterConstruction`:
-
 ```pascal
-procedure TTMasterDataListView.AddColumns;
-begin
-  AddColumn(SID, taLeftJustify, 50, 'ID');
-  AddColumn(SFirstName, taLeftJustify, 150, 'FirstName');
-  AddColumn(SLastName, taLeftJustify, 150, 'LastName');
-  AddColumn(SCompany, taLeftJustify, 200, 'Company');
-  AddColumn(SEmail, taLeftJustify, 200, 'Email');
-  AddColumn(SPhone, taRightJustify, 120, 'Phone');
-  PrepareColumns;
-end;
+FBinding := TTListViewBinding<TTMasterData>.Create(Self, MasterDataListView);
 ```
 
-The search box filters the list client-side using an anonymous predicate:
+The search box filters the list client-side: the entities the predicate accepts go to `Apply`, and a click on a column header sorts them.
 
 ```pascal
-function TTMasterDataListView.GetPredicate(
-  const ASearchText: String): TTPredicate<TTMasterData>;
+procedure TMainForm.RefreshListView;
 var
-  LSearchText: String;
+  LPredicate: TTPredicate<TTMasterData>;
+  LFound: TTList<TTMasterData>;
+  LEntity: TTMasterData;
 begin
-  result := nil;
-  if not ASearchText.IsEmpty then
-  begin
-    LSearchText := ASearchText.ToLower();
-    result := function(const AItem: TTMasterData): Boolean
-    begin
-      result :=
-        AItem.Firstname.ToLower().Contains(LSearchText) or
-        AItem.Lastname.ToLower().Contains(LSearchText) or
-        AItem.Company.ToLower().Contains(LSearchText) or
-        AItem.Email.ToLower().Contains(LSearchText) or
-        AItem.Phone.ToLower().Contains(LSearchText);
-    end;
+  LPredicate := SearchPredicate;
+  LFound := TTList<TTMasterData>.Create;
+  try
+    for LEntity in FMasterData do
+      if LPredicate(LEntity) then
+        LFound.Add(LEntity);
+    FBinding.Apply(LFound);
+    CounterPanel.Caption := Format('%d di %d', [
+      LFound.Count, FMasterData.Count]);
+  finally
+    LFound.Free;
   end;
+  ShowSelected;
 end;
 ```
+
+The edit and delete handlers read the entity of the selected row from `FBinding.Selected`.
 
 ## Cleanup
 
@@ -309,7 +295,8 @@ All owned objects are freed in reverse creation order. Note that `TTList<T>` own
 ```pascal
 destructor TMainForm.Destroy;
 begin
-  FMasterDataListView.Free;
+  if Assigned(FBinding) then
+    FBinding.Free;
   FMasterData.Free;
   FContext.Free;
   FConnection.Free;

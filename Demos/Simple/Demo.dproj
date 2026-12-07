@@ -126,7 +126,6 @@
         <DelphiCompile Include="$(MainSource)">
             <MainSource>MainSource</MainSource>
         </DelphiCompile>
-        <DCCReference Include="..\..\Trysil.UI\Trysil.Vcl.ListView.pas"/>
         <DCCReference Include="Demo.Config.pas"/>
         <DCCReference Include="Demo.Model.pas"/>
         <DCCReference Include="Demo.MainForm.pas">
@@ -135,7 +134,6 @@
         <DCCReference Include="Demo.EditDialog.pas">
             <Form>EditDialog</Form>
         </DCCReference>
-        <DCCReference Include="Demo.ListView.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

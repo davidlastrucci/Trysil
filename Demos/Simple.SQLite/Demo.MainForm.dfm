@@ -118,7 +118,7 @@ object MainForm: TMainForm
     TabOrder = 1
     OnInvokeSearch = SearchTextboxInvokeSearch
   end
-  object ListViewContainer: TPanel
+  object MasterDataListView: TListView
     AlignWithMargins = True
     Left = 8
     Top = 62
@@ -129,8 +129,40 @@ object MainForm: TMainForm
     Margins.Right = 8
     Margins.Bottom = 8
     Align = alClient
-    BevelOuter = bvNone
+    Columns = <
+      item
+        Caption = 'ID'
+        Width = 50
+      end
+      item
+        Caption = 'First name'
+        Width = 150
+      end
+      item
+        Caption = 'Last name'
+        Width = 150
+      end
+      item
+        Caption = 'Company'
+        Width = 200
+      end
+      item
+        Caption = 'E-Mail'
+        Width = 200
+      end
+      item
+        Alignment = taRightJustify
+        Caption = 'Phone'
+        Width = 120
+      end>
+    HideSelection = False
+    ReadOnly = True
+    RowSelect = True
+    SmallImages = ImageList
     TabOrder = 2
+    ViewStyle = vsReport
+    OnDblClick = MasterDataListViewDblClick
+    OnSelectItem = MasterDataListViewSelectItem
   end
   object StatusBar: TPanel
     Left = 0
