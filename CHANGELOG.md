@@ -15,6 +15,10 @@ their moment.
 
 ### ORM
 
+- **An eager detail list is cloned and read back from JSON.** `[TDetailColumn]` on a plain list, a `TTObjectList<T>` created by the entity, was already read together with the master, but `CloneEntity` and the copies of a `TTSession<T>` left it empty, and the JSON deserializer skipped it. A clone now receives a copy of every item, with its columns and details, and the deserializer fills the list from the JSON array.
+
+- **A new entity does not query its eager relations.** `CreateEntity<T>` and `CloneEntity<T>` used to look for the related entity, or the details, with key 0: one useless select per eager member. They now leave them empty, and a clone fills them from the original.
+
 - **`[TRequired]` accepts a number at zero.** A required `Integer`, `Int64`, `Double` or `Currency` member that is not nullable was refused at zero with "cannot be empty": the check meant for an empty date took the number for a date. The check now applies only to a `TDateTime`, `TDate` or `TTime` member, where zero is still refused as a date never entered. A member that is not nullable always has a value: to refuse zero, use `[TGreater(0)]`.
 
 - **Firebird and InterBase connections take a port.** `TTFirebirdSQLConnection` and `TTInterBaseConnection` gain `RegisterConnection(Name, Server, Port, Username, Password, DatabaseName)`, as PostgreSQL, MariaDB and Oracle already had. `TTFireDACConnectionParameters.Port` reaches these two drivers too: registered through `TTFireDACConnectionFactory`, the port used to be dropped and the connection went to 3050. A port of 0 still means the default, and the overloads without a port are unchanged.

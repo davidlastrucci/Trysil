@@ -179,6 +179,53 @@ end;
 - **A NULL foreign key reads as 0.** The related object stays empty, with key 0, and an `Update<T>` of the entity writes 0 back, not NULL: on a column with a foreign key constraint the write fails. Use `TTLazy<T>` for an optional relation.
 - **A clone carries a copy of the related object.** `CloneEntity`, and the copies a `TTSession<T>` works on, receive every mapped column of it, key included.
 - **JSON carries the key and the object.** The serializer emits `<name>ID` always, and the nested object when the level allows it, as for a `TTLazy<T>`. The deserializer reads both: the key first, then the nested object into the related entity.
+- **A new entity does not read its relation.** `CreateEntity<T>` and `CloneEntity<T>` leave the related object empty instead of looking for a related entity with key 0; a clone then receives the data of the original.
+
+### Eager Detail Lists
+
+A detail can be eager too: `[TDetailColumn]` on a plain list, a `TTObjectList<T>` for example, instead of a `TTLazyList<T>`. The details are read together with the master.
+
+```pascal
+[TTable('Customers')]
+[TSequence('CustomersID')]
+TCustomer = class
+strict private
+  [TPrimaryKey]
+  [TColumn('ID')]
+  FID: TTPrimaryKey;
+
+  [TDetailColumn('ID', 'CustomerID')]
+  FOrders: TTObjectList<TOrder>;
+
+  [TVersionColumn]
+  [TColumn('VersionID')]
+  FVersionID: TTVersion;
+public
+  constructor Create;
+  destructor Destroy; override;
+
+  property ID: TTPrimaryKey read FID;
+  property Orders: TTObjectList<TOrder> read FOrders;
+end;
+
+constructor TCustomer.Create;
+begin
+  inherited Create;
+  FOrders := TTObjectList<TOrder>.Create(True);
+end;
+
+destructor TCustomer.Destroy;
+begin
+  FOrders.Free;
+  inherited Destroy;
+end;
+```
+
+- **The entity creates the list and frees it**, as for an eager relation, and the list owns its items. Any generic list with `Clear`, `Add` and `ToArray` and an item class with a constructor without parameters will do.
+- **One more query per master, always.** Every master read runs one select for its details. Prefer `TTLazyList<T>` when the details are not always needed, and for lists of many masters.
+- **The details are not written with the master.** As with `TTLazyList<T>`, `Insert<T>`, `Update<T>` and `Delete<T>` of the master do not touch them: save them with their own calls, or inside the same `RunInTransaction`.
+- **A clone carries a copy of every item.** `CloneEntity`, and the copies a `TTSession<T>` works on, receive new items with the columns and the details of the originals.
+- **JSON carries the list.** The serializer writes the array as for a `TTLazyList<T>`, and the deserializer fills the list from it, without reading the database.
 
 ## Important Notes
 
