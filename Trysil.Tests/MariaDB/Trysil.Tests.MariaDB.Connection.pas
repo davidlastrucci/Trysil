@@ -150,7 +150,7 @@ const
     'CREATE TABLE Measures (' +
     ' ID INT NOT NULL,' +
     ' Stamp DATETIME NOT NULL,' +
-    ' Day DATE NOT NULL,' +
+    ' CalendarDay DATE NOT NULL,' +
     ' TimeOfDay TIME NOT NULL,' +
     ' LargeDecimal DECIMAL(19,4) NOT NULL,' +
     ' SmallDecimal DECIMAL(10,2) NOT NULL,' +

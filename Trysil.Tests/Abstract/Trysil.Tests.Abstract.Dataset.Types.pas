@@ -128,7 +128,7 @@ begin
     LMeasure := LContext.CreateEntity<TTestMeasure>();
     try
       LMeasure.Stamp := EncodeDateTime(2027, 6, 30, 10, 20, 30, 0);
-      LMeasure.Day := EncodeDate(2027, 6, 30);
+      LMeasure.CalendarDay := EncodeDate(2027, 6, 30);
       LMeasure.TimeOfDay := EncodeTime(10, 20, 30, 0);
       LMeasure.LargeDecimal := 12.3456;
       LMeasure.SmallDecimal := 12.34;
@@ -190,14 +190,14 @@ end;
 procedure TTAbstractDatasetTypesTests.ADateIsRead;
 begin
   Assert.AreEqual<TDateTime>(
-    EncodeDate(2027, 6, 30), OpenField('Day').AsDateTime);
+    EncodeDate(2027, 6, 30), OpenField('CalendarDay').AsDateTime);
 end;
 
 procedure TTAbstractDatasetTypesTests.ADateIsSaved;
 begin
-  SaveDateTime('Day', EncodeDate(2028, 1, 15));
+  SaveDateTime('CalendarDay', EncodeDate(2028, 1, 15));
   Assert.AreEqual<TDateTime>(
-    EncodeDate(2028, 1, 15), FDataset.FieldByName('Day').AsDateTime);
+    EncodeDate(2028, 1, 15), FDataset.FieldByName('CalendarDay').AsDateTime);
 end;
 
 procedure TTAbstractDatasetTypesTests.ATimeIsRead;

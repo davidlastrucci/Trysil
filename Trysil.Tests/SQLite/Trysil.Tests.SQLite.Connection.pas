@@ -158,7 +158,7 @@ const
     'CREATE TABLE IF NOT EXISTS Measures (' +
     ' ID INT NOT NULL,' +
     ' Stamp TIMESTAMP NOT NULL,' +
-    ' Day DATE NOT NULL,' +
+    ' CalendarDay DATE NOT NULL,' +
     ' TimeOfDay TIME NOT NULL,' +
     ' LargeDecimal DECIMAL(19,4) NOT NULL,' +
     ' SmallDecimal DECIMAL(10,2) NOT NULL,' +

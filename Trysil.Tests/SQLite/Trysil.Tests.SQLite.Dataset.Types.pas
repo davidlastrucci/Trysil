@@ -75,7 +75,7 @@ procedure TTSQLiteDatasetTypesTests.EveryColumnHasItsNativeFieldType;
 begin
   OpenField('Stamp');
   CheckDataType('Stamp', ftTimeStamp);
-  CheckDataType('Day', ftDate);
+  CheckDataType('CalendarDay', ftDate);
   CheckDataType('TimeOfDay', ftTime);
   CheckDataType('LargeDecimal', ftFMTBcd);
   CheckDataType('SmallDecimal', ftBCD);

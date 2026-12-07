@@ -1418,8 +1418,8 @@ type
     [TColumn('Stamp')]
     FStamp: TDateTime;
 
-    [TColumn('Day')]
-    FDay: TDateTime;
+    [TColumn('CalendarDay')]
+    FCalendarDay: TDateTime;
 
     [TColumn('TimeOfDay')]
     FTimeOfDay: TDateTime;
@@ -1442,7 +1442,8 @@ type
   public
     property ID: TTPrimaryKey read FID;
     property Stamp: TDateTime read FStamp write FStamp;
-    property Day: TDateTime read FDay write FDay;
+    property CalendarDay: TDateTime
+      read FCalendarDay write FCalendarDay;
     property TimeOfDay: TDateTime read FTimeOfDay write FTimeOfDay;
     property LargeDecimal: Double read FLargeDecimal write FLargeDecimal;
     property SmallDecimal: Double read FSmallDecimal write FSmallDecimal;

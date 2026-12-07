@@ -690,12 +690,16 @@ begin
 end;
 
 procedure TTDataset<T>.AddFieldDef(const AColumnMetadata: TTColumnMetadata);
+const
+  GuidSize = 38;
 var
   LColumnMap: TTColumnMap;
 begin
   LColumnMap := FindColumnMapByName(AColumnMetadata.ColumnName);
   if Assigned(LColumnMap) and LColumnMap.IsCurrency then
     FieldDefs.Add(AColumnMetadata.ColumnName, ftCurrency, 0)
+  else if Assigned(LColumnMap) and LColumnMap.IsGuid then
+    FieldDefs.Add(AColumnMetadata.ColumnName, ftGuid, GuidSize)
   else
     FieldDefs.Add(
       AColumnMetadata.ColumnName,
