@@ -35,6 +35,7 @@ resourcestring
   SDuplicateColumnColumnName = 'Column "%s" has the same column name.';
   SInvalidEntityType = 'Invalid entity type.';
   SInvalidColumnName = 'Invalid comlumn name.';
+  SIndexColumnNotFound = 'Unique index column "%s" not found.';
   SHttpError = 'Error downloading project template (%d).';
   SUnknownFeature = 'Unknown feature "%s" in the project template.';
   SUnexpectedMarker = 'Unexpected TFeature marker in %s at line %d.';
