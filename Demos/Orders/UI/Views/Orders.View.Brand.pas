@@ -33,6 +33,7 @@ uses
   Vcl.ImgList,
   Trysil.Context,
   Trysil.Generics.Collections,
+  Trysil.Binding.Vcl.ListView,
 
   Orders.FrameManager,
   Orders.Model.Brand,
@@ -42,27 +43,15 @@ uses
 
 type
 
-{ TBrandListItem }
-
-  TBrandListItem = class(TListItem)
-  strict private
-    FBrand: TBrand;
-
-    procedure SetBrand(const AValue: TBrand);
-  public
-    property Brand: TBrand read FBrand write SetBrand;
-  end;
-
 { TBrandView }
 
   TBrandView = class(TViewBase)
   strict private
     FList: TTList<TBrand>;
+    FBinding: TTListViewBinding<TBrand>;
 
     function GetSelectedBrand: TBrand;
   strict protected
-    function GetListItemClass: TListItemClass; override;
-
     procedure LoadList; override;
     procedure NewItem; override;
     procedure EditItem; override;
@@ -77,19 +66,6 @@ implementation
 
 {$R *.dfm}
 
-{ TBrandListItem }
-
-procedure TBrandListItem.SetBrand(const AValue: TBrand);
-begin
-  FBrand := AValue;
-  if Assigned(FBrand) then
-  begin
-    Caption := FBrand.ID.ToString;
-    SubItems.Clear;
-    SubItems.Add(FBrand.Description);
-  end;
-end;
-
 { TBrandView }
 
 constructor TBrandView.Create(
@@ -97,46 +73,27 @@ constructor TBrandView.Create(
 begin
   inherited Create(AContext, AParent);
   FList := Context.CreateEntityList<TBrand>();
+  FBinding := TTListViewBinding<TBrand>.Create(ListView);
+  FBinding.AddColumn('ID');
+  FBinding.AddColumn('Description');
 end;
 
 destructor TBrandView.Destroy;
 begin
+  FBinding.Free;
   FList.Free;
   inherited Destroy;
 end;
 
-function TBrandView.GetListItemClass: TListItemClass;
-begin
-  result := TBrandListItem;
-end;
-
 function TBrandView.GetSelectedBrand: TBrand;
 begin
-  if Assigned(ListView.Selected) then
-    result := TBrandListItem(ListView.Selected).Brand
-  else
-    result := nil;
+  result := FBinding.Selected;
 end;
 
 procedure TBrandView.LoadList;
-var
-  LBrand: TBrand;
-  LItem: TListItem;
-  LBrandListItem: TBrandListItem absolute LItem;
 begin
   Context.SelectAll<TBrand>(FList);
-
-  ListView.Items.BeginUpdate;
-  try
-    ListView.Items.Clear;
-    for LBrand in FList do
-    begin
-      LItem := ListView.Items.Add;
-      LBrandListItem.Brand := LBrand;
-    end;
-  finally
-    ListView.Items.EndUpdate;
-  end;
+  FBinding.Apply(FList);
 end;
 
 procedure TBrandView.NewItem;

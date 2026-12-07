@@ -34,6 +34,7 @@ uses
   Trysil.Context,
   Trysil.Filter,
   Trysil.Generics.Collections,
+  Trysil.Binding.Vcl.ListView,
 
   Orders.FrameManager,
   Orders.Model.Customer,
@@ -42,17 +43,6 @@ uses
   Vcl.ImageCollection;
 
 type
-
-{ TCustomerListItem }
-
-  TCustomerListItem = class(TListItem)
-  strict private
-    FCustomer: TCustomer;
-
-    procedure SetCustomer(const AValue: TCustomer);
-  public
-    property Customer: TCustomer read FCustomer write SetCustomer;
-  end;
 
 { TCustomerView }
 
@@ -70,13 +60,12 @@ type
     procedure RestoreActionExecute(Sender: TObject);
   strict private
     FList: TTList<TCustomer>;
+    FBinding: TTListViewBinding<TCustomer>;
 
     function GetSelectedCustomer: TCustomer;
 
     procedure RestoreItem;
   strict protected
-    function GetListItemClass: TListItemClass; override;
-
     procedure LoadList; override;
     procedure NewItem; override;
     procedure EditItem; override;
@@ -91,22 +80,6 @@ implementation
 
 {$R *.dfm}
 
-{ TCustomerListItem }
-
-procedure TCustomerListItem.SetCustomer(const AValue: TCustomer);
-begin
-  FCustomer := AValue;
-  if Assigned(FCustomer) then
-  begin
-    Caption := FCustomer.ID.ToString;
-    SubItems.Clear;
-    SubItems.Add(FCustomer.CompanyName);
-    SubItems.Add(FCustomer.City);
-    SubItems.Add(FCustomer.Country);
-    SubItems.Add(FCustomer.Email);
-  end;
-end;
-
 { TCustomerView }
 
 constructor TCustomerView.Create(
@@ -114,25 +87,24 @@ constructor TCustomerView.Create(
 begin
   inherited Create(AContext, AParent);
   FList := Context.CreateEntityList<TCustomer>();
+  FBinding := TTListViewBinding<TCustomer>.Create(ListView);
+  FBinding.AddColumn('ID');
+  FBinding.AddColumn('CompanyName');
+  FBinding.AddColumn('City');
+  FBinding.AddColumn('Country');
+  FBinding.AddColumn('Email');
 end;
 
 destructor TCustomerView.Destroy;
 begin
+  FBinding.Free;
   FList.Free;
   inherited Destroy;
 end;
 
-function TCustomerView.GetListItemClass: TListItemClass;
-begin
-  result := TCustomerListItem;
-end;
-
 function TCustomerView.GetSelectedCustomer: TCustomer;
 begin
-  if Assigned(ListView.Selected) then
-    result := TCustomerListItem(ListView.Selected).Customer
-  else
-    result := nil;
+  result := FBinding.Selected;
 end;
 
 procedure TCustomerView.LoadList;
@@ -140,9 +112,6 @@ var
   LBuilder: TTFilterBuilder<TCustomer>;
   LFilter: TTFilter;
   LCity: String;
-  LCustomer: TCustomer;
-  LItem: TListItem;
-  LCustomerListItem: TCustomerListItem absolute LItem;
 begin
   LBuilder := Context.CreateFilterBuilder<TCustomer>();
   try
@@ -158,17 +127,7 @@ begin
 
   Context.Select<TCustomer>(FList, LFilter);
 
-  ListView.Items.BeginUpdate;
-  try
-    ListView.Items.Clear;
-    for LCustomer in FList do
-    begin
-      LItem := ListView.Items.Add;
-      LCustomerListItem.Customer := LCustomer;
-    end;
-  finally
-    ListView.Items.EndUpdate;
-  end;
+  FBinding.Apply(FList);
 end;
 
 procedure TCustomerView.ApplyFilterActionExecute(Sender: TObject);

@@ -34,6 +34,7 @@ uses
   Trysil.Context,
   Trysil.Filter,
   Trysil.Generics.Collections,
+  Trysil.Binding.Vcl.ListView,
 
   Orders.FrameManager,
   Orders.Model.Order,
@@ -42,27 +43,15 @@ uses
 
 type
 
-{ TOrderListItem }
-
-  TOrderListItem = class(TListItem)
-  strict private
-    FOrder: TOrder;
-
-    procedure SetOrder(const AValue: TOrder);
-  public
-    property Order: TOrder read FOrder write SetOrder;
-  end;
-
 { TOrderView }
 
   TOrderView = class(TViewBase)
   strict private
     FList: TTList<TOrder>;
+    FBinding: TTListViewBinding<TOrder>;
 
     function GetSelectedOrder: TOrder;
   strict protected
-    function GetListItemClass: TListItemClass; override;
-
     procedure LoadList; override;
     procedure NewItem; override;
     procedure EditItem; override;
@@ -77,21 +66,6 @@ implementation
 
 {$R *.dfm}
 
-{ TOrderListItem }
-
-procedure TOrderListItem.SetOrder(const AValue: TOrder);
-begin
-  FOrder := AValue;
-  if Assigned(FOrder) then
-  begin
-    Caption := FOrder.ID.ToString;
-    SubItems.Clear;
-    SubItems.Add(FormatDateTime('dd/mm/yyyy', FOrder.OrderDate));
-    SubItems.Add(FOrder.Customer.CompanyName);
-    SubItems.Add(BoolToStr(FOrder.Cashed, True));
-  end;
-end;
-
 { TOrderView }
 
 constructor TOrderView.Create(
@@ -99,46 +73,29 @@ constructor TOrderView.Create(
 begin
   inherited Create(AContext, AParent);
   FList := Context.CreateEntityList<TOrder>();
+  FBinding := TTListViewBinding<TOrder>.Create(ListView);
+  FBinding.AddColumn('ID');
+  FBinding.AddColumn('OrderDate', 'dd/mm/yyyy');
+  FBinding.AddColumn('Customer.CompanyName');
+  FBinding.AddColumn('Cashed');
 end;
 
 destructor TOrderView.Destroy;
 begin
+  FBinding.Free;
   FList.Free;
   inherited Destroy;
 end;
 
-function TOrderView.GetListItemClass: TListItemClass;
-begin
-  result := TOrderListItem;
-end;
-
 function TOrderView.GetSelectedOrder: TOrder;
 begin
-  if Assigned(ListView.Selected) then
-    result := TOrderListItem(ListView.Selected).Order
-  else
-    result := nil;
+  result := FBinding.Selected;
 end;
 
 procedure TOrderView.LoadList;
-var
-  LOrder: TOrder;
-  LItem: TListItem;
-  LOrderListItem: TOrderListItem absolute LItem;
 begin
   Context.Select<TOrder>(FList, TTFilter.Create('', 0, 'OrderDate DESC'));
-
-  ListView.Items.BeginUpdate;
-  try
-    ListView.Items.Clear;
-    for LOrder in FList do
-    begin
-      LItem := ListView.Items.Add;
-      LOrderListItem.Order := LOrder;
-    end;
-  finally
-    ListView.Items.EndUpdate;
-  end;
+  FBinding.Apply(FList);
 end;
 
 procedure TOrderView.NewItem;

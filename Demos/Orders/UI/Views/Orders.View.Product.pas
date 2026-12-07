@@ -33,6 +33,7 @@ uses
   Vcl.ImgList,
   Trysil.Context,
   Trysil.Generics.Collections,
+  Trysil.Binding.Vcl.ListView,
 
   Orders.FrameManager,
   Orders.Model.Product,
@@ -41,27 +42,15 @@ uses
 
 type
 
-{ TProductListItem }
-
-  TProductListItem = class(TListItem)
-  strict private
-    FProduct: TProduct;
-
-    procedure SetProduct(const AValue: TProduct);
-  public
-    property Product: TProduct read FProduct write SetProduct;
-  end;
-
 { TProductView }
 
   TProductView = class(TViewBase)
   strict private
     FList: TTList<TProduct>;
+    FBinding: TTListViewBinding<TProduct>;
 
     function GetSelectedProduct: TProduct;
   strict protected
-    function GetListItemClass: TListItemClass; override;
-
     procedure LoadList; override;
     procedure NewItem; override;
     procedure EditItem; override;
@@ -76,20 +65,6 @@ implementation
 
 {$R *.dfm}
 
-{ TProductListItem }
-
-procedure TProductListItem.SetProduct(const AValue: TProduct);
-begin
-  FProduct := AValue;
-  if Assigned(FProduct) then
-  begin
-    Caption := FProduct.ID.ToString;
-    SubItems.Clear;
-    SubItems.Add(FProduct.Description);
-    SubItems.Add(FormatFloat('#,##0.00', FProduct.Price));
-  end;
-end;
-
 { TProductView }
 
 constructor TProductView.Create(
@@ -97,46 +72,28 @@ constructor TProductView.Create(
 begin
   inherited Create(AContext, AParent);
   FList := Context.CreateEntityList<TProduct>();
+  FBinding := TTListViewBinding<TProduct>.Create(ListView);
+  FBinding.AddColumn('ID');
+  FBinding.AddColumn('Description');
+  FBinding.AddColumn('Price', '#,##0.00');
 end;
 
 destructor TProductView.Destroy;
 begin
+  FBinding.Free;
   FList.Free;
   inherited Destroy;
 end;
 
-function TProductView.GetListItemClass: TListItemClass;
-begin
-  result := TProductListItem;
-end;
-
 function TProductView.GetSelectedProduct: TProduct;
 begin
-  if Assigned(ListView.Selected) then
-    result := TProductListItem(ListView.Selected).Product
-  else
-    result := nil;
+  result := FBinding.Selected;
 end;
 
 procedure TProductView.LoadList;
-var
-  LProduct: TProduct;
-  LItem: TListItem;
-  LProductListItem: TProductListItem absolute LItem;
 begin
   Context.SelectAll<TProduct>(FList);
-
-  ListView.Items.BeginUpdate;
-  try
-    ListView.Items.Clear;
-    for LProduct in FList do
-    begin
-      LItem := ListView.Items.Add;
-      LProductListItem.Product := LProduct;
-    end;
-  finally
-    ListView.Items.EndUpdate;
-  end;
+  FBinding.Apply(FList);
 end;
 
 procedure TProductView.NewItem;

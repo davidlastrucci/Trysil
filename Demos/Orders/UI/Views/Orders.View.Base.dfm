@@ -115,7 +115,6 @@ inherited ViewBase: TViewBase
     SmallImages = ListViewImageList
     TabOrder = 1
     ViewStyle = vsReport
-    OnCreateItemClass = ListViewCreateItemClass
     OnDblClick = ListViewDblClick
   end
   object ActionList: TActionList

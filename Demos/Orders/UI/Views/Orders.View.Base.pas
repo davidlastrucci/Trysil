@@ -56,16 +56,12 @@ type
     IconCollection: TImageCollection;
     ImageList: TVirtualImageList;
     ListViewImageList: TImageList;
-    procedure ListViewCreateItemClass(
-      Sender: TCustomListView; var ItemClass: TListItemClass);
     procedure NewActionExecute(Sender: TObject);
     procedure EditActionExecute(Sender: TObject);
     procedure DeleteActionExecute(Sender: TObject);
     procedure RefreshActionExecute(Sender: TObject);
     procedure ListViewDblClick(Sender: TObject);
   strict protected
-    function GetListItemClass: TListItemClass; virtual; abstract;
-
     procedure LoadList; virtual; abstract;
     procedure NewItem; virtual; abstract;
     procedure EditItem; virtual; abstract;
@@ -85,15 +81,8 @@ begin
   inherited AfterConstruction;
   if not (csDesigning in ComponentState) then
   begin
-    ListView.OnCreateItemClass := ListViewCreateItemClass;
     LoadList;
   end;
-end;
-
-procedure TViewBase.ListViewCreateItemClass(
-  Sender: TCustomListView; var ItemClass: TListItemClass);
-begin
-  ItemClass := GetListItemClass();
 end;
 
 procedure TViewBase.NewActionExecute(Sender: TObject);
