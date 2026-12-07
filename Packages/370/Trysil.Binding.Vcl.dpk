@@ -34,6 +34,7 @@ requires
   Trysil.Binding;
 
 contains
-  Trysil.Binding.Vcl.ListView in '..\..\Trysil.Binding\Trysil.Binding.Vcl.ListView.pas';
+  Trysil.Binding.Vcl.ListView in '..\..\Trysil.Binding\Trysil.Binding.Vcl.ListView.pas',
+  Trysil.Binding.Vcl.StringGrid in '..\..\Trysil.Binding\Trysil.Binding.Vcl.StringGrid.pas';
 
 end.
