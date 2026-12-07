@@ -112,16 +112,16 @@ type
 
   TTDatasetDetailSource<T: class> = record
   strict private
-    FList: TTLazyList<T>;
+    FList: TTList<T>;
     FColumnName: String;
     FMasterKey: TTPrimaryKey;
   public
     constructor Create(
-      const AList: TTLazyList<T>;
+      const AList: TTList<T>;
       const AColumnName: String;
       const AMasterKey: TTPrimaryKey);
 
-    property List: TTLazyList<T> read FList;
+    property List: TTList<T> read FList;
     property ColumnName: String read FColumnName;
     property MasterKey: TTPrimaryKey read FMasterKey;
   end;
@@ -129,7 +129,7 @@ type
 { TTDatasetDetailGetter<M, D> }
 
   TTDatasetDetailGetter<M: class; D: class> =
-    reference to function(const AMaster: M): TTLazyList<D>;
+    reference to function(const AMaster: M): TTList<D>;
 
 { TTDataset<T> }
 
@@ -154,7 +154,7 @@ type
     FMasterSource: TDataSource;
     FMasterLink: TTDatasetMasterLink;
     FDetailSource: TFunc<TTDatasetDetailSource<T>>;
-    FCurrentList: TTLazyList<T>;
+    FCurrentList: TTList<T>;
     FDetailColumnName: String;
     FMasterKey: TTPrimaryKey;
     FReopen: Boolean;
@@ -208,6 +208,7 @@ type
     procedure SetDetailKey(const AEntity: T);
     procedure ReopenDetail;
     function GetMasterEntity: T;
+    function DetailListOf(const AMember: TObject): TObject;
     function FindDetailColumn(
       const AEntity: T; const AList: TObject): TTDetailColumnMap;
     function ReadMasterKey(
@@ -362,7 +363,7 @@ resourcestring
   SDatasetNotEditing = 'Dataset: not in edit or insert mode.';
   SDatasetInvalidRecord = 'Dataset: invalid record position.';
   SDatasetNotDetailList =
-    'Dataset: the list is not a detail column of %s.';
+    'Dataset: the list is not the list of a detail column of %s.';
 
 implementation
 
@@ -571,7 +572,7 @@ end;
 { TTDatasetDetailSource<T> }
 
 constructor TTDatasetDetailSource<T>.Create(
-  const AList: TTLazyList<T>;
+  const AList: TTList<T>;
   const AColumnName: String;
   const AMasterKey: TTPrimaryKey);
 begin
@@ -1921,7 +1922,7 @@ begin
   if FOwnsEntities then
     FEntities := FContext.CreateEntityList<T>()
   else
-    FEntities := FCurrentList.List;
+    FEntities := FCurrentList;
 end;
 
 procedure TTDataset<T>.CloseEntities;
@@ -1970,6 +1971,21 @@ begin
   end;
 end;
 
+function TTDataset<T>.DetailListOf(const AMember: TObject): TObject;
+var
+  LContext: TRttiContext;
+  LField: TRttiField;
+begin
+  result := AMember;
+  if Assigned(AMember) and TTRttiLazy.IsLazy(AMember) then
+  begin
+    LContext := TRttiContext.Create;
+    LField := LContext.GetType(AMember.ClassType).GetField('FList');
+    if Assigned(LField) then
+      result := LField.GetValue(AMember).AsObject;
+  end;
+end;
+
 function TTDataset<T>.FindDetailColumn(
   const AEntity: T; const AList: TObject): TTDetailColumnMap;
 var
@@ -1977,8 +1993,8 @@ var
 begin
   result := nil;
   for LColumn in FTableMap.DetailColumns do
-    if Assigned(LColumn.Member) and
-      (LColumn.Member.GetValue(AEntity).AsObject = AList) then
+    if Assigned(LColumn.Member) and (DetailListOf(
+      LColumn.Member.GetValue(AEntity).AsObject) = AList) then
       result := LColumn;
 end;
 
@@ -1997,7 +2013,7 @@ function TTDataset<T>.DetailSourceOf<D>(
   const AGetter: TTDatasetDetailGetter<T, D>): TTDatasetDetailSource<D>;
 var
   LEntity: T;
-  LList: TTLazyList<D>;
+  LList: TTList<D>;
   LColumn: TTDetailColumnMap;
 begin
   result := TTDatasetDetailSource<D>.Create(nil, String.Empty, 0);

@@ -21,6 +21,7 @@ uses
   Trysil.Types,
   Trysil.Attributes,
   Trysil.Validation.Attributes,
+  Trysil.Generics.Collections,
   Trysil.Lazy;
 
 type
@@ -48,11 +49,47 @@ type
 
     [TDetailColumn('ID', 'CategoryID')]
     FProducts: TTLazyList<TTestProduct>;
+
+    [TDetailColumn('ID', 'CategoryID')]
+    FOtherProducts: TTLazyList<TTestProduct>;
+
+    function GetProducts: TTList<TTestProduct>;
+    function GetOtherProducts: TTList<TTestProduct>;
   public
     property ID: TTPrimaryKey read FID;
     property Name: String read FName write FName;
     property VersionID: TTVersion read FVersionID;
-    property Products: TTLazyList<TTestProduct> read FProducts;
+    property Products: TTList<TTestProduct> read GetProducts;
+    property OtherProducts: TTList<TTestProduct> read GetOtherProducts;
+  end;
+
+{ TTestEagerCategory }
+
+  [TTable('Categories')]
+  [TSequence('CategoriesID')]
+  TTestEagerCategory = class
+  strict private
+    [TColumn('ID')]
+    [TPrimaryKey]
+    FID: TTPrimaryKey;
+
+    [TColumn('Name')]
+    FName: String;
+
+    [TColumn('VersionID')]
+    [TVersionColumn]
+    FVersionID: TTVersion;
+
+    [TDetailColumn('ID', 'CategoryID')]
+    FProducts: TTObjectList<TTestProduct>;
+  public
+    constructor Create;
+    destructor Destroy; override;
+
+    property ID: TTPrimaryKey read FID;
+    property Name: String read FName write FName;
+    property VersionID: TTVersion read FVersionID;
+    property Products: TTObjectList<TTestProduct> read FProducts;
   end;
 
 { TTestProduct }
@@ -115,5 +152,31 @@ type
   end;
 
 implementation
+
+{ TTestCategory }
+
+function TTestCategory.GetProducts: TTList<TTestProduct>;
+begin
+  result := FProducts.List;
+end;
+
+function TTestCategory.GetOtherProducts: TTList<TTestProduct>;
+begin
+  result := FOtherProducts.List;
+end;
+
+{ TTestEagerCategory }
+
+constructor TTestEagerCategory.Create;
+begin
+  inherited Create;
+  FProducts := TTObjectList<TTestProduct>.Create(True);
+end;
+
+destructor TTestEagerCategory.Destroy;
+begin
+  FProducts.Free;
+  inherited Destroy;
+end;
 
 end.

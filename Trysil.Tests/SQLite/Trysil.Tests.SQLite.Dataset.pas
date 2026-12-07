@@ -17,6 +17,7 @@ uses
   System.Classes,
   System.IOUtils,
   System.Variants,
+  System.Rtti,
   Data.DB,
   DUnitX.TestFramework,
 
@@ -25,6 +26,7 @@ uses
   Trysil.Data,
   Trysil.Data.FireDAC.SQLite,
   Trysil.Context,
+  Trysil.Generics.Collections,
   Trysil.Lazy,
   Trysil.Dataset,
 
@@ -41,6 +43,8 @@ type
     FContext: TTContext;
     FDataset: TTDataset<TTestProduct>;
     FCategories: TTDataset<TTestCategory>;
+    FEagerCategories: TTDataset<TTestEagerCategory>;
+    FLastCategory: TTestCategory;
 
     procedure CreateDatabase;
     procedure OpenDataset;
@@ -53,6 +57,8 @@ type
     procedure ShowOnlyInStock;
     procedure SortByDescription;
     procedure OpenMasterDetail;
+    procedure OpenEagerMasterDetail;
+    function IsOtherDetailLoaded: Boolean;
     function ReadCodes: String;
     procedure SaveFreshDescription;
     procedure SaveFromStaleDataset(const AStale: TTDataset<TTestProduct>);
@@ -206,6 +212,15 @@ type
 
     [Test]
     procedure FreeingTheMasterFirstClosesTheDetail;
+
+    [Test]
+    procedure OpeningADetailDoesNotLoadTheOtherDetails;
+
+    [Test]
+    procedure AnEagerDetailShowsTheRowsOfItsMaster;
+
+    [Test]
+    procedure AnInsertedEagerDetailGetsTheMasterKey;
   end;
 
 implementation
@@ -272,6 +287,8 @@ begin
   FContext := TTContext.Create(FConnection);
   FDataset := nil;
   FCategories := nil;
+  FEagerCategories := nil;
+  FLastCategory := nil;
 end;
 
 procedure TTSQLiteDatasetTests.TearDown;
@@ -280,6 +297,8 @@ begin
     FDataset.Free;
   if Assigned(FCategories) then
     FCategories.Free;
+  if Assigned(FEagerCategories) then
+    FEagerCategories.Free;
   FContext.Free;
   FConnection.Free;
 end;
@@ -377,11 +396,38 @@ begin
   FCategories := TTDataset<TTestCategory>.Create(FContext);
   FCategories.Open;
   FDataset := FCategories.CreateDetail<TTestProduct>(
-    function(const ACategory: TTestCategory): TTLazyList<TTestProduct>
+    function(const ACategory: TTestCategory): TTList<TTestProduct>
+    begin
+      FLastCategory := ACategory;
+      result := ACategory.Products;
+    end);
+  FDataset.Open;
+end;
+
+procedure TTSQLiteDatasetTests.OpenEagerMasterDetail;
+begin
+  FEagerCategories := TTDataset<TTestEagerCategory>.Create(FContext);
+  FEagerCategories.Open;
+  FDataset := FEagerCategories.CreateDetail<TTestProduct>(
+    function(const ACategory: TTestEagerCategory): TTList<TTestProduct>
     begin
       result := ACategory.Products;
     end);
   FDataset.Open;
+end;
+
+function TTSQLiteDatasetTests.IsOtherDetailLoaded: Boolean;
+var
+  LContext: TRttiContext;
+  LLazy: TObject;
+  LList: TTObjectList<TTestProduct>;
+begin
+  LContext := TRttiContext.Create;
+  LLazy := LContext.GetType(TTestCategory).GetField(
+    'FOtherProducts').GetValue(FLastCategory).AsObject;
+  LList := LContext.GetType(LLazy.ClassType).GetField(
+    'FList').GetValue(LLazy).AsType<TTObjectList<TTestProduct>>();
+  result := LList.IsValid;
 end;
 
 function TTSQLiteDatasetTests.ReadCodes: String;
@@ -959,6 +1005,35 @@ begin
   FCategories.Free;
   FCategories := nil;
   Assert.IsFalse(FDataset.Active);
+end;
+
+procedure TTSQLiteDatasetTests.OpeningADetailDoesNotLoadTheOtherDetails;
+begin
+  OpenMasterDetail;
+  Assert.AreEqual<Integer>(2, FDataset.RecordCount);
+  Assert.IsFalse(IsOtherDetailLoaded,
+    'Finding the detail column must not load the other detail lists');
+end;
+
+procedure TTSQLiteDatasetTests.AnEagerDetailShowsTheRowsOfItsMaster;
+begin
+  OpenEagerMasterDetail;
+  Assert.AreEqual<Integer>(2, FDataset.RecordCount);
+  FEagerCategories.Next;
+  Assert.AreEqual<Integer>(1, FDataset.RecordCount);
+  Assert.AreEqual<String>('P003', FDataset.FieldByName('Code').AsString);
+end;
+
+procedure TTSQLiteDatasetTests.AnInsertedEagerDetailGetsTheMasterKey;
+begin
+  OpenEagerMasterDetail;
+  FEagerCategories.Last;
+  InsertRecord('P004');
+  Assert.AreEqual<Integer>(
+    2, FDataset.FieldByName('CategoryID').AsInteger);
+  FDataset.ApplyUpdates;
+  Assert.AreEqual<Integer>(
+    2, QueryValue('SELECT CategoryID FROM Products WHERE Code = ''P004'''));
 end;
 
 end.
