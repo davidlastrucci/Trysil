@@ -1,6 +1,6 @@
 # List Binding
 
-`TTListViewBinding<T>` fills a VCL `TListView` with a list of entities: one row per entity, one column per property. It is meant for the lists of a desktop application, where the user looks for a row, sorts by a column and opens the row to edit it. Editing happens in a detail form, with [Field Binding](binding.md); to edit directly in a grid, use [TTDataset](dataset.md) with a `TDBGrid`.
+List binding fills a list control with entities: one row per entity, one column per property. It works with the VCL `TListView` and `TStringGrid`, and with the FMX `TStringGrid` and `TListView`. It is meant for the lists of a desktop application, where the user looks for a row, sorts by a column and opens the row to edit it. Editing happens in a detail form, with [Field Binding](binding.md); to edit directly in a grid, use [TTDataset](dataset.md) with a `TDBGrid`.
 
 Like field binding it is a **snapshot**: `Apply` fills the list from the entities you give it, and the list does not follow later changes until you call `Apply` again.
 
@@ -9,9 +9,12 @@ Like field binding it is a **snapshot**: `Apply` fills the list from the entitie
 | Unit | Package | Requires | Contents |
 |---|---|---|---|
 | `Trysil.Binding.List` | `Trysil.Binding` | `rtl`, `dbrtl`, `Trysil` | `TTListBinding<T>`: columns, values, sorting and selection, with no VCL or FMX unit |
-| `Trysil.Binding.Vcl.ListView` | `Trysil.Binding.Vcl` | `rtl`, `vcl`, `Trysil`, `Trysil.Binding` | `TTListViewBinding<T>`: the binding for the VCL `TListView` |
+| `Trysil.Binding.Vcl.ListView` | `Trysil.Binding.Vcl` | `rtl`, `vcl`, `Trysil`, `Trysil.Binding` | `TTListViewBinding<T>`: the VCL `TListView` |
+| `Trysil.Binding.Vcl.StringGrid` | `Trysil.Binding.Vcl` | `rtl`, `vcl`, `Trysil`, `Trysil.Binding` | `TTStringGridBinding<T>`: the VCL `TStringGrid` |
+| `Trysil.Binding.Fmx.StringGrid` | `Trysil.Binding.Fmx` | `rtl`, `fmx`, `Trysil`, `Trysil.Binding` | `TTFmxStringGridBinding<T>`: the FMX `TStringGrid` |
+| `Trysil.Binding.Fmx.ListView` | `Trysil.Binding.Fmx` | `rtl`, `fmx`, `Trysil`, `Trysil.Binding` | `TTFmxListViewBinding<T>`: the FMX `TListView` |
 
-`TTListViewBinding<T>` is the only control supported today. The control-specific part is small, so other controls, FMX ones included, can come as further descendants of `TTListBinding<T>`.
+The four bindings share columns, values, selection and sorting. This page describes them on the VCL `TListView`; the [other controls](#other-controls) section says what changes for each of the others.
 
 ## Columns
 
@@ -117,9 +120,96 @@ A click on a column header sorts the rows by that column; a second click on the 
 
 To sort, the binding takes the `OnColumnClick` event of the `TListView`. A handler you assigned before creating the binding is still called, after the sort, and is put back when the binding is freed. Free the binding before the `TListView`, for example in the `OnDestroy` of the form.
 
+## Other Controls
+
+The other bindings are created in the same way, with the form and the control or with the control alone, and offer the same `Apply`, `Selected`, `Select`, `Sort` and `SortOnColumnClick`. What changes is how each control holds its columns.
+
+### VCL TStringGrid
+
+```pascal
+uses
+  Trysil.Binding.Attributes,
+  Trysil.Binding.Vcl.StringGrid;
+
+type
+  TOrdersForm = class(TForm)
+    [TBindColumn('OrderDate', 'dd/mm/yyyy')]
+    [TBindColumn('Customer.CompanyName')]
+    OrdersGrid: TStringGrid;
+```
+
+```pascal
+FOrdersBinding := TTStringGridBinding<TOrder>.Create(Self, OrdersGrid);
+OrdersGrid.Cells[0, 0] := 'Date';
+OrdersGrid.Cells[1, 0] := 'Customer';
+```
+
+- **Columns.** The bound columns are the non-fixed ones, `ColCount - FixedCols`, and the rows are written below the fixed rows.
+- **Titles.** A `TStringGrid` has no column captions in the designer: the titles are cells of the fixed row, and the application writes them. The binding never touches the fixed rows.
+- **Empty list.** The grid always keeps one row below the fixed ones, so an empty list leaves one empty row, and `Selected` returns `nil` on it.
+- **Selection.** `Selected` is the entity of the current row (`Row`). The grid always has a current row, so a `Select` that finds nothing leaves it where it was.
+- **Sorting.** A click on a cell of the fixed row sorts by that column: the binding turns `goFixedRowClick` on and takes `OnFixedCellClick`, calling the handler you assigned before. There is no arrow, since the titles belong to the application.
+
+### FMX TStringGrid
+
+```pascal
+uses
+  Trysil.Binding.Attributes,
+  Trysil.Binding.Fmx.StringGrid;
+
+type
+  TOrdersForm = class(TForm)
+    [TBindColumn('OrderDate', 'dd/mm/yyyy')]
+    [TBindColumn('Customer.CompanyName')]
+    OrdersGrid: TStringGrid;
+```
+
+```pascal
+FOrdersBinding := TTFmxStringGridBinding<TOrder>.Create(Self, OrdersGrid);
+```
+
+- **Columns.** Add the `TStringColumn` items in the IDE, with their `Header` and width, as with the VCL `TListView`.
+- **Selection.** `Selected` reads the selected row; a `Select` that finds nothing clears the selection.
+- **Sorting.** A click on a header sorts by that column: the binding turns `TGridOption.HeaderClick` on and takes `OnHeaderClick`, calling the handler you assigned before. The FMX header has no arrow.
+
+### FMX TListView
+
+An item of the FMX `TListView` has no columns: it has the objects of its appearance. The standard appearances have a text and, depending on the appearance, a detail; a dynamic appearance has the objects you add in the designer, each with its name. The binding therefore maps properties to objects **by name**, with `[TBindItem]` instead of `[TBindColumn]`:
+
+```pascal
+uses
+  Trysil.Binding.Attributes,
+  Trysil.Binding.Fmx.ListView;
+
+type
+  TCustomersForm = class(TForm)
+    [TBindItem('CompanyName', 'Text')]
+    [TBindItem('City', 'Detail')]
+    CustomersListView: TListView;          // ListItemRightDetail appearance
+
+    [TBindItem('CompanyName', 'Name')]
+    [TBindItem('Balance', 'Balance', '#,##0.00')]
+    [TBindItem('LastOrder', 'LastOrder', 'dd/mm/yyyy')]
+    AccountsListView: TListView;           // DynamicAppearance
+```
+
+```pascal
+FCustomersBinding :=
+  TTFmxListViewBinding<TCustomer>.Create(Self, CustomersListView);
+```
+
+In code, `AddItem('City', 'Detail')` or `AddItem('Balance', 'Balance', '#,##0.00')`.
+
+- **Object names.** `Text` and `Detail` are the text and the detail of the standard appearances; any other name is the name of an object of a dynamic appearance. Paths, formats and nullable values work as in the columns.
+- **Check.** Every name must be a visible object of the item appearance: `Detail` on an appearance without detail, or a name that the dynamic appearance does not have, raises `ETBindingItemNotFound`. No `[TBindItem]` at all raises `ETBindingColumnsNotFound`.
+- **Text only.** The binding writes text objects; image objects are left to the application.
+- **Selection.** `Selected` and `Select` work on the selected item; a `Select` that finds nothing clears the selection.
+- **Sorting.** The list has no headers, so it is sorted only from code, with `Sort(AColumn, ADescending)`, where the column is the position of the `[TBindItem]`.
+
 ## Key Points
 
 - **Display and selection** - editing goes through a detail form with [Field Binding](binding.md).
 - **Snapshot** - call `Apply` again after a change.
 - **Columns from the IDE** - the binding only says which property each column shows.
 - **Typed selection** - `Selected` and `Select` work with entities, not list items.
+- **Four controls** - VCL `TListView` and `TStringGrid`, FMX `TStringGrid` and `TListView`.
