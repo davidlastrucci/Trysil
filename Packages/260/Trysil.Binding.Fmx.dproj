@@ -150,6 +150,7 @@
         <DCCReference Include="Trysil.dcp"/>
         <DCCReference Include="Trysil.Binding.dcp"/>
         <DCCReference Include="..\..\Trysil.Binding\Trysil.Binding.Fmx.StringGrid.pas"/>
+        <DCCReference Include="..\..\Trysil.Binding\Trysil.Binding.Fmx.ListView.pas"/>
         <BuildConfiguration Include="Release">
             <Key>Cfg_2</Key>
             <CfgParent>Base</CfgParent>

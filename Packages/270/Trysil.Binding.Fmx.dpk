@@ -35,6 +35,7 @@ requires
   Trysil.Binding;
 
 contains
-  Trysil.Binding.Fmx.StringGrid in '..\..\Trysil.Binding\Trysil.Binding.Fmx.StringGrid.pas';
+  Trysil.Binding.Fmx.StringGrid in '..\..\Trysil.Binding\Trysil.Binding.Fmx.StringGrid.pas',
+  Trysil.Binding.Fmx.ListView in '..\..\Trysil.Binding\Trysil.Binding.Fmx.ListView.pas';
 
 end.

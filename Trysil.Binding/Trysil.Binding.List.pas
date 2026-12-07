@@ -36,6 +36,7 @@ type
     FContext: TRttiContext;
     FPath: TArray<String>;
     FFormat: String;
+    FItemName: String;
 
     function ReadMember(const AObject: TObject; const AName: String): TValue;
     function NextObject(const AValue: TValue): TObject;
@@ -45,10 +46,17 @@ type
     function FormatValue(const AValue: TValue): String;
     function ConvertValue(const AValue: TValue): String;
   public
-    constructor Create(const APropertyPath: String; const AFormat: String);
+    constructor Create(
+      const APropertyPath: String; const AFormat: String); overload;
+    constructor Create(
+      const APropertyPath: String;
+      const AFormat: String;
+      const AItemName: String); overload;
 
     function GetValue(const AEntity: TObject): TValue;
     function GetText(const AEntity: TObject): String;
+
+    property ItemName: String read FItemName;
   end;
 
 { TTListBindingComparer }
@@ -74,8 +82,8 @@ type
     FSortOnColumnClick: Boolean;
 
     function FindControlField: TRttiField;
+    procedure AddAttributeColumn(const AAttribute: TCustomAttribute);
     procedure ReadColumns;
-    procedure CheckColumns;
     function CompareEntities(const ALeft: T; const ARight: T): Integer;
     procedure SortEntities;
     function RowTexts(const AEntity: T): TArray<String>;
@@ -95,7 +103,10 @@ type
       const AColumn: Integer;
       const ADescending: Boolean); virtual; abstract;
 
+    procedure CheckColumns; virtual;
     procedure ColumnClicked(const AColumn: Integer);
+
+    property Columns: TObjectList<TTListBindingColumn> read FColumns;
   public
     constructor Create(
       const AContainer: TObject; const AControl: TComponent); overload;
@@ -126,10 +137,19 @@ implementation
 constructor TTListBindingColumn.Create(
   const APropertyPath: String; const AFormat: String);
 begin
+  Create(APropertyPath, AFormat, String.Empty);
+end;
+
+constructor TTListBindingColumn.Create(
+  const APropertyPath: String;
+  const AFormat: String;
+  const AItemName: String);
+begin
   inherited Create;
   FContext := TRttiContext.Create;
   FPath := APropertyPath.Split(['.']);
   FFormat := AFormat;
+  FItemName := AItemName;
 end;
 
 function TTListBindingColumn.ReadMember(
@@ -322,21 +342,35 @@ begin
       result := LField;
 end;
 
+procedure TTListBinding<T>.AddAttributeColumn(
+  const AAttribute: TCustomAttribute);
+var
+  LColumn: TBindColumnAttribute;
+  LItem: TBindItemAttribute;
+begin
+  if AAttribute is TBindColumnAttribute then
+  begin
+    LColumn := TBindColumnAttribute(AAttribute);
+    FColumns.Add(
+      TTListBindingColumn.Create(LColumn.PropertyPath, LColumn.Format));
+  end
+  else if AAttribute is TBindItemAttribute then
+  begin
+    LItem := TBindItemAttribute(AAttribute);
+    FColumns.Add(TTListBindingColumn.Create(
+      LItem.PropertyPath, LItem.Format, LItem.ItemName));
+  end;
+end;
+
 procedure TTListBinding<T>.ReadColumns;
 var
   LField: TRttiField;
   LAttribute: TCustomAttribute;
-  LColumn: TBindColumnAttribute;
 begin
   LField := FindControlField;
   if Assigned(LField) then
     for LAttribute in LField.GetAttributes do
-      if LAttribute is TBindColumnAttribute then
-      begin
-        LColumn := TBindColumnAttribute(LAttribute);
-        FColumns.Add(
-          TTListBindingColumn.Create(LColumn.PropertyPath, LColumn.Format));
-      end;
+      AddAttributeColumn(LAttribute);
 end;
 
 procedure TTListBinding<T>.CheckColumns;

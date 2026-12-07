@@ -66,6 +66,26 @@ type
     property Format: String read FFormat;
   end;
 
+{ TBindItemAttribute }
+
+  TBindItemAttribute = class(TCustomAttribute)
+  strict private
+    FPropertyPath: String;
+    FItemName: String;
+    FFormat: String;
+  public
+    constructor Create(
+      const APropertyPath: String; const AItemName: String); overload;
+    constructor Create(
+      const APropertyPath: String;
+      const AItemName: String;
+      const AFormat: String); overload;
+
+    property PropertyPath: String read FPropertyPath;
+    property ItemName: String read FItemName;
+    property Format: String read FFormat;
+  end;
+
 implementation
 
 { TBindAttribute }
@@ -104,6 +124,25 @@ constructor TBindColumnAttribute.Create(
 begin
   inherited Create;
   FPropertyPath := APropertyPath;
+  FFormat := AFormat;
+end;
+
+{ TBindItemAttribute }
+
+constructor TBindItemAttribute.Create(
+  const APropertyPath: String; const AItemName: String);
+begin
+  Create(APropertyPath, AItemName, String.Empty);
+end;
+
+constructor TBindItemAttribute.Create(
+  const APropertyPath: String;
+  const AItemName: String;
+  const AFormat: String);
+begin
+  inherited Create;
+  FPropertyPath := APropertyPath;
+  FItemName := AItemName;
   FFormat := AFormat;
 end;
 

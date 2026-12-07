@@ -64,6 +64,14 @@ type
       const ABindingCount: Integer);
   end;
 
+{ ETBindingItemNotFound }
+
+  ETBindingItemNotFound = class(ETException)
+  public
+    constructor Create(
+      const AControlName: String; const AItemName: String);
+  end;
+
 implementation
 
 { ETBindingPropertyNotFound }
@@ -115,6 +123,16 @@ begin
   inherited CreateFmt(
     TTLanguage.Instance.Translate(SBindingColumnCount), [
       AControlName, AColumnCount, ABindingCount]);
+end;
+
+{ ETBindingItemNotFound }
+
+constructor ETBindingItemNotFound.Create(
+  const AControlName: String; const AItemName: String);
+begin
+  inherited CreateFmt(
+    TTLanguage.Instance.Translate(SBindingItemNotFound), [
+      AControlName, AItemName]);
 end;
 
 end.
