@@ -136,30 +136,37 @@ It is generated as a `TTLazyList<T>` field, with a read-only property of type `T
 
 | Index | Name | Who makes it |
 |---|---|---|
-| Unique | `UIDX_<Table>_<Column1>_<Column2>` | You, in this dialog |
+| Declared | `IDX_<Table>_<Column1>_<Column2>`, or `UIDX_...` when unique | You, in this dialog |
 | Automatic | `IDX_<Table>_<Column>` | The Expert, one on the column of every entity column of this entity and of every entity list column that points at this table |
 
-**Add** creates a unique index and **Delete** removes the selected one. Selecting a unique index shows its columns on the right: tick a column to add it, untick it to take it out, and **Up** and **Down** change the order. The name follows the columns as you change them.
+Declare an index for the searches the application makes often, for example on the date of a stock movement when most queries ask for a period with `BETWEEN`.
 
-The order of the columns matters. A unique index on `ProjectID, UserID` also serves a search on `ProjectID` alone, not one on `UserID` alone. For the same reason an automatic index whose column is the **first** column of a unique index is not generated: it would duplicate part of the unique one. The dialog shows it **struck through**. Selecting an automatic index shows its column, read-only.
+**Add** creates an index and **Delete** removes the selected one. Selecting a declared index shows its columns on the right: tick a column to add it, untick it to take it out, and **Up** and **Down** change the order. **Unique**, under the columns, makes the index unique: two rows cannot have the same values in its columns. The name follows the columns and the **Unique** tick as you change them.
 
-A unique index takes only **required** data columns and **required** entity columns. Left out:
+The order of the columns matters. An index on `ProjectID, UserID` also serves a search on `ProjectID` alone, not one on `UserID` alone. For the same reason an automatic index whose column is the **first** column of a declared index, unique or not, is not generated: it would duplicate part of the declared one. The dialog shows it **struck through**. Selecting an automatic index shows its column, read-only.
+
+An index takes data columns and entity columns. Left out:
 
 - `ID`, already unique, and `VersionID`, which changes at every save;
 - **Memo** and **Blob** columns, which several databases cannot index;
-- entity list columns, which are not columns of this table;
-- columns that are not required: the databases do not agree on how `NULL` counts in a unique index (SQL Server accepts one, Oracle counts it differently over more columns), so the same model would not behave the same everywhere.
+- entity list columns, which are not columns of this table.
 
-**Save** writes the indexes into the entity and **Cancel** leaves them as they were; as for everything else in the designer, nothing reaches the disk until the designer's **Save**. An index without columns is dropped, and two indexes on the same columns in the same order are refused.
+A **unique** index also takes only **required** columns: the databases do not agree on how `NULL` counts in a unique index (SQL Server accepts one, Oracle counts it differently over more columns), so the same model would not behave the same everywhere. A plain index takes columns that are not required too.
 
-While a unique index uses a column, the designer keeps that column valid for it: deleting the property, unticking **Required**, or turning it into a Memo or a Blob is refused with *Column "Code" is used by UIDX_Products_Code: remove it from the index first.* Renaming the property or its column is allowed: the index follows, and its name changes with the column.
+**Save** writes the indexes into the entity and **Cancel** leaves them as they were; as for everything else in the designer, nothing reaches the disk until the designer's **Save**. An index without columns is dropped, two indexes with the same name are refused, and so is a unique index with a column that is not required: *Index UIDX_Products_Code is unique: column "Code" must be required.*
 
-In the model file of the entity, the unique indexes are stored by property name:
+While an index uses a column, the designer keeps that column valid for it: deleting the property or turning it into a Memo or a Blob is refused with *Column "Code" is used by IDX_Products_Code: remove it from the index first.* Unticking **Required** is refused the same way when the index is unique. Renaming the property or its column is allowed: the index follows, and its name changes with the column.
+
+In the model file of the entity, the indexes are stored by property name, with `unique` only on the unique ones:
 
 ```json
-"uniqueIndexes": [
+"indexes": [
   {
-    "columns": ["Project", "User"]
+    "columns": ["Project", "User"],
+    "unique": true
+  },
+  {
+    "columns": ["MovementDate"]
   }
 ]
 ```
