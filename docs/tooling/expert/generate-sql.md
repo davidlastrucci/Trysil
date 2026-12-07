@@ -26,7 +26,11 @@ For each selected entity the script contains, in this order:
 1. the sequence of the primary key (except on SQLite, which has none);
 2. the table, with its columns and the primary key constraint;
 
-and at the end one index for each entity list column, on the column of the detail table, named `IDX_<Table>_<Column>`.
+and at the end the indexes:
+
+- one `IDX_<Table>_<Column>` on the column of every entity column and every entity list column, once per column even when more than one points at it;
+- every unique index declared in the designer, `UIDX_<Table>_<Column1>_<Column2>`, as `CREATE UNIQUE INDEX`;
+- an `IDX_` whose column is the first column of a `UIDX_` on the same table is left out: the unique index already serves it.
 
 ```sql
 CREATE SEQUENCE OrdersID START 1;
@@ -42,6 +46,15 @@ CREATE TABLE Orders(
 
 CREATE INDEX IDX_Orders_CustomerID ON Orders (CustomerID);
 ```
+
+With a unique index on `ProjectID, UserID` of `ProjectUsers`, whose two entity columns would each have their own index:
+
+```sql
+CREATE INDEX IDX_ProjectUsers_UserID ON ProjectUsers (UserID);
+CREATE UNIQUE INDEX UIDX_ProjectUsers_ProjectID_UserID ON ProjectUsers (ProjectID, UserID);
+```
+
+`IDX_ProjectUsers_ProjectID` is not there: the unique index starts with `ProjectID`.
 
 Columns that are not **Required** are `NULL`; a `String` with **Allow empty** gets `DEFAULT ''`. Entity columns are integer columns. Foreign key constraints are not generated.
 
@@ -67,7 +80,10 @@ The ALTER script only **adds**:
 | Table | `CREATE SEQUENCE` and `CREATE TABLE`, as in the CREATE script |
 | Sequence of an existing table | `CREATE SEQUENCE` |
 | Column | `ALTER TABLE ... ADD` |
-| Index of an entity list column | `CREATE INDEX`, when no index starts with that column |
+| Index of an entity column or of an entity list column | `CREATE INDEX`, when no index of the table starts with that column and no unique index of the model covers it |
+| Unique index | `CREATE UNIQUE INDEX`, when the table has no index with that name |
+
+A unique index is found by its name only. One written by hand under another name is not recognised, and the script creates the `UIDX_` next to it: drop the old one yourself.
 
 It never drops or alters anything. A column added to an existing table is always created `NULL`, even when the model says it is required, because the table may already have rows. In that case the script adds a reminder:
 
@@ -83,6 +99,18 @@ Differences the Expert does not fix, a different type, a different length of a `
 -- Customers.Name: model varchar(100), database varchar(50)
 -- Customers.Email: model NOT NULL, database NULL
 ```
+
+Indexes made by the Expert that should no longer be there are suggested at the end of the script, as a commented `DROP` with its reason, written in the syntax of the database. Remove the `--` to run one:
+
+```sql
+-- IDX_ProjectUsers_ProjectID is covered by UIDX_ProjectUsers_ProjectID_UserID:
+-- DROP INDEX IDX_ProjectUsers_ProjectID;
+
+-- UIDX_Users_Name is no longer in the model:
+-- DROP INDEX UIDX_Users_Name;
+```
+
+The first case is an `IDX_` in the database that a unique index of the model now covers; the second a `UIDX_` in the database that the model no longer declares, looked for only on the tables of the selected entities. Indexes with other names are left alone.
 
 When the database already matches the model, the script contains only `-- The database is already aligned with the model.`
 

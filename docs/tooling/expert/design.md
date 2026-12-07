@@ -50,6 +50,7 @@ Use the buttons above the property list:
 | Delete property | | Removes the property, after confirmation |
 | Move property up | Ctrl+Up | Moves the property one place up |
 | Move property down | Ctrl+Down | Moves the property one place down |
+| Indexes | | Opens the indexes of the table: see [Indexes](#indexes) |
 
 The order of the properties is the order of the fields in the generated class and of the columns in the CREATE TABLE.
 
@@ -128,6 +129,40 @@ It is generated as a `TTLazyList<T>` field, with a read-only property of type `T
 
 !!! warning "No entity column back to the master"
     In the detail entity, the column that refers to the master is a plain **Integer** data column, like `OrderID` in `OrderDetail`. Do not add to the detail an entity column that points back to the master: the unit of the master uses the unit of the detail for the list, the unit of the detail would use the unit of the master for the reference, and Delphi does not compile two units that use each other in their interface.
+
+## Indexes
+
+**Indexes**, the last button above the property list, opens the indexes of the table of the selected entity. The list on the left shows two kinds:
+
+| Index | Name | Who makes it |
+|---|---|---|
+| Unique | `UIDX_<Table>_<Column1>_<Column2>` | You, in this dialog |
+| Automatic | `IDX_<Table>_<Column>` | The Expert, one on the column of every entity column of this entity and of every entity list column that points at this table |
+
+**Add** creates a unique index and **Delete** removes the selected one. Selecting a unique index shows its columns on the right: tick a column to add it, untick it to take it out, and **Up** and **Down** change the order. The name follows the columns as you change them.
+
+The order of the columns matters. A unique index on `ProjectID, UserID` also serves a search on `ProjectID` alone, not one on `UserID` alone. For the same reason an automatic index whose column is the **first** column of a unique index is not generated: it would duplicate part of the unique one. The dialog shows it **struck through**. Selecting an automatic index shows its column, read-only.
+
+A unique index takes only **required** data columns and **required** entity columns. Left out:
+
+- `ID`, already unique, and `VersionID`, which changes at every save;
+- **Memo** and **Blob** columns, which several databases cannot index;
+- entity list columns, which are not columns of this table;
+- columns that are not required: the databases do not agree on how `NULL` counts in a unique index (SQL Server accepts one, Oracle counts it differently over more columns), so the same model would not behave the same everywhere.
+
+**Save** writes the indexes into the entity and **Cancel** leaves them as they were; as for everything else in the designer, nothing reaches the disk until the designer's **Save**. An index without columns is dropped, and two indexes on the same columns in the same order are refused.
+
+While a unique index uses a column, the designer keeps that column valid for it: deleting the property, unticking **Required**, or turning it into a Memo or a Blob is refused with *Column "Code" is used by UIDX_Products_Code: remove it from the index first.* Renaming the property or its column is allowed: the index follows, and its name changes with the column.
+
+In the model file of the entity, the unique indexes are stored by property name:
+
+```json
+"uniqueIndexes": [
+  {
+    "columns": ["Project", "User"]
+  }
+]
+```
 
 ## Relations
 

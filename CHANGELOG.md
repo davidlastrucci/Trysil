@@ -29,6 +29,12 @@ their moment.
 
 - **An expression given to `TTFilterBuilder<T>` names its columns as the metadata does.** `Where`, `AndWhere` and `OrWhere` with a `TTExpression` now write each column with the reference the metadata gives, quoted by the driver - `[Date]` on SQL Server and SQLite, `"date"` on PostgreSQL - as the fluent form already did. Until now the expression wrote the plain name, so a column named like a reserved word worked with `.Where('Date')` and failed with `TTProperty.Create('Date')`. `TTExpression.Sql` is unchanged: the builder reads the new `Template`, where every column is a marker it resolves. An expression built with the constructor that takes no template keeps its text, except that `{{Column}}` is reserved: written in that text for a column the expression names, it is resolved like the others.
 
+### Expert
+
+- **Unique indexes in the model.** The designer gains **Indexes**, the last button above the property list. It lists the indexes of the table: the unique ones you declare, `UIDX_<Table>_<Column1>_<Column2>`, on one or more required data or entity columns in the order you choose, and the automatic `IDX_` ones, read-only, struck through when a unique index starting with the same column makes them redundant. The model file stores them as `uniqueIndexes`, by property name, and an entity without unique indexes keeps the file it had. A column used by a unique index cannot be deleted, made not required, or turned into a Memo or a Blob until it is taken out of the index; renaming it is allowed. The CREATE script writes them as `CREATE UNIQUE INDEX` and leaves out an `IDX_` covered by one; the ALTER script adds a unique index the database has no index of that name for, and suggests at the end, as a commented `DROP` in the syntax of the database, an `IDX_` now covered and a `UIDX_` no longer in the model.
+
+- **An entity column gets its index too.** The DDL script indexed only the column of an entity list; the foreign key of an entity column now has its `IDX_` as well, once per column even when an entity list points at the same one.
+
 ## 2.1.0 - OpenAPI, Registered Entity Events & Setup
 
 *2026-11-01*
