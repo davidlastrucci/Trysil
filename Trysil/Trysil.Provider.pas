@@ -111,6 +111,19 @@ type
       const AOriginal: TObject);
     procedure CloneMappedColumns(
       const AClone: TObject; const AOriginal: TObject);
+    procedure CloneMembers(
+      const ATableMap: TTTableMap;
+      const AClone: TObject;
+      const AOriginal: TObject);
+    procedure CloneDetailColumn(
+      const AColumnMap: TTDetailColumnMap;
+      const AClone: TObject;
+      const AOriginal: TObject);
+    procedure CloneList(const AClone: TObject; const AOriginal: TObject);
+    procedure AddClonedItem(
+      const ATableMap: TTTableMap;
+      const AList: TTRttiGenericList;
+      const AOriginal: TObject);
 
     function GetPrimaryKey(
       const ATablemap: TTTableMap; const AReader: TTReader): TTPrimaryKey;
@@ -419,8 +432,6 @@ function TTProvider.CloneEntity<T>(const AEntity: T): T;
 var
   LTableMap: TTTableMap;
   LRttiEntity: TTRttiEntity<T>;
-  LColumnMap: TTColumnMap;
-  LDetailColumnMap: TTDetailColumnMap;
 begin
   LTableMap := TTMapper.Instance.Load<T>();
   LRttiEntity := TTRttiEntity<T>.Create;
@@ -428,11 +439,7 @@ begin
     result := LRttiEntity.CreateEntity(FContext);
     try
       MapEntity(LTableMap, nil, result);
-      for LColumnMap in LTableMap.Columns do
-        CloneColumn(LColumnMap, result, AEntity);
-
-      for LDetailColumnMap in LTableMap.DetailColumns do
-        LDetailColumnMap.Member.CloneLazyID(result, AEntity);
+      CloneMembers(LTableMap, result, AEntity);
     except
       DisposedEntity(result);
       result.Free;
@@ -493,6 +500,81 @@ begin
   LTableMap := TTMapper.Instance.Load(AOriginal.ClassInfo);
   for LColumnMap in LTableMap.Columns do
     CloneColumn(LColumnMap, AClone, AOriginal);
+end;
+
+procedure TTProvider.CloneMembers(
+  const ATableMap: TTTableMap;
+  const AClone: TObject;
+  const AOriginal: TObject);
+var
+  LColumnMap: TTColumnMap;
+  LDetailColumnMap: TTDetailColumnMap;
+begin
+  for LColumnMap in ATableMap.Columns do
+    CloneColumn(LColumnMap, AClone, AOriginal);
+  for LDetailColumnMap in ATableMap.DetailColumns do
+    CloneDetailColumn(LDetailColumnMap, AClone, AOriginal);
+end;
+
+procedure TTProvider.CloneDetailColumn(
+  const AColumnMap: TTDetailColumnMap;
+  const AClone: TObject;
+  const AOriginal: TObject);
+var
+  LCloneObject: TObject;
+  LOriginalObject: TObject;
+begin
+  LCloneObject := GetMemberObject(AColumnMap.Member, AClone);
+  LOriginalObject := GetMemberObject(AColumnMap.Member, AOriginal);
+  if Assigned(LCloneObject) and
+    Assigned(LOriginalObject) and
+    (not TTRttiLazy.IsLazy(LOriginalObject)) then
+    CloneList(LCloneObject, LOriginalObject)
+  else
+    AColumnMap.Member.CloneLazyID(AClone, AOriginal);
+end;
+
+procedure TTProvider.CloneList(
+  const AClone: TObject; const AOriginal: TObject);
+var
+  LCloneList: TTRttiGenericList;
+  LOriginalList: TTRttiGenericList;
+  LTableMap: TTTableMap;
+  LItem: TObject;
+begin
+  LCloneList := TTRttiGenericList.Create(AClone);
+  try
+    LOriginalList := TTRttiGenericList.Create(AOriginal);
+    try
+      LTableMap := TTMapper.Instance.Load(LCloneList.GenericTypeInfo);
+      LCloneList.Clear;
+      for LItem in LOriginalList.GetItems do
+        AddClonedItem(LTableMap, LCloneList, LItem);
+    finally
+      LOriginalList.Free;
+    end;
+  finally
+    LCloneList.Free;
+  end;
+end;
+
+procedure TTProvider.AddClonedItem(
+  const ATableMap: TTTableMap;
+  const AList: TTRttiGenericList;
+  const AOriginal: TObject);
+var
+  LItem: TObject;
+begin
+  LItem := AList.CreateObject;
+  try
+    MapEntity(ATableMap, nil, LItem);
+    CloneMembers(ATableMap, LItem, AOriginal);
+    AList.Add(LItem);
+  except
+    DisposedEntity(LItem);
+    LItem.Free;
+    raise;
+  end;
 end;
 
 function TTProvider.GetValue(

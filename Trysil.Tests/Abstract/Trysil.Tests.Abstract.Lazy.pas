@@ -53,6 +53,10 @@ type
     procedure UpdateEagerOrdersInSession;
     procedure CheckOrderCustomer(
       const AOrderID: TTPrimaryKey; const ACustomerID: TTPrimaryKey);
+    procedure InsertDetailOrders(
+      const ACustomerID: TTPrimaryKey; const ACount: Integer);
+    procedure CheckDetailOrders(
+      const ACustomer: TTestEagerCustomer; const ACount: Integer);
   public
     [Test]
     procedure LazyEntityLoadsOnFirstAccess;
@@ -101,6 +105,15 @@ type
 
     [Test]
     procedure ASessionUpdateKeepsTheKeyOfAnEagerRelation;
+
+    [Test]
+    procedure AnEagerDetailListLoadsWithItsMaster;
+
+    [Test]
+    procedure TheEagerDetailListsOfSeveralMastersDoNotMix;
+
+    [Test]
+    procedure ACloneCarriesAnEagerDetailList;
   end;
 
 implementation
@@ -732,6 +745,90 @@ begin
 
   UpdateEagerOrdersInSession;
   CheckOrderCustomer(LOrder.ID, LCustomerID);
+end;
+
+procedure TTAbstractLazyTests.InsertDetailOrders(
+  const ACustomerID: TTPrimaryKey; const ACount: Integer);
+var
+  LIndex: Integer;
+  LOrder: TTestOrder;
+begin
+  for LIndex := 1 to ACount do
+  begin
+    LOrder := FContext.CreateEntity<TTestOrder>();
+    LOrder.CustomerID := ACustomerID;
+    LOrder.Amount := LIndex;
+    FContext.Insert<TTestOrder>(LOrder);
+  end;
+end;
+
+procedure TTAbstractLazyTests.CheckDetailOrders(
+  const ACustomer: TTestEagerCustomer; const ACount: Integer);
+var
+  LOrder: TTestOrder;
+begin
+  Assert.AreEqual<Integer>(ACount, ACustomer.Orders.Count, Format(
+    'The orders of %s must be read with it', [ACustomer.Name]));
+  for LOrder in ACustomer.Orders do
+    Assert.AreEqual<Integer>(ACustomer.ID, LOrder.CustomerID, Format(
+      'An order of another customer ended in the list of %s', [
+        ACustomer.Name]));
+end;
+
+procedure TTAbstractLazyTests.AnEagerDetailListLoadsWithItsMaster;
+var
+  LCustomerID: TTPrimaryKey;
+  LCustomer: TTestEagerCustomer;
+begin
+  LCustomerID := InsertEagerCustomer('EagerMaster');
+  InsertDetailOrders(LCustomerID, 3);
+  InsertDetailOrders(InsertEagerCustomer('EagerOther'), 2);
+
+  LCustomer := FContext.Get<TTestEagerCustomer>(LCustomerID);
+  CheckDetailOrders(LCustomer, 3);
+end;
+
+procedure TTAbstractLazyTests.TheEagerDetailListsOfSeveralMastersDoNotMix;
+var
+  LFirstID: TTPrimaryKey;
+  LList: TTList<TTestEagerCustomer>;
+  LCustomer: TTestEagerCustomer;
+begin
+  LFirstID := InsertEagerCustomer('EagerFirst');
+  InsertDetailOrders(LFirstID, 3);
+  InsertDetailOrders(InsertEagerCustomer('EagerSecond'), 2);
+
+  LList := TTList<TTestEagerCustomer>.Create;
+  try
+    FContext.SelectAll<TTestEagerCustomer>(LList);
+    Assert.AreEqual<Integer>(2, LList.Count);
+    for LCustomer in LList do
+      if LCustomer.ID = LFirstID then
+        CheckDetailOrders(LCustomer, 3)
+      else
+        CheckDetailOrders(LCustomer, 2);
+  finally
+    LList.Free;
+  end;
+end;
+
+procedure TTAbstractLazyTests.ACloneCarriesAnEagerDetailList;
+var
+  LCustomerID: TTPrimaryKey;
+  LCustomer: TTestEagerCustomer;
+  LClone: TTestEagerCustomer;
+begin
+  LCustomerID := InsertEagerCustomer('EagerCloneMaster');
+  InsertDetailOrders(LCustomerID, 3);
+
+  LCustomer := FContext.Get<TTestEagerCustomer>(LCustomerID);
+  LClone := FContext.CloneEntity<TTestEagerCustomer>(LCustomer);
+  try
+    CheckDetailOrders(LClone, 3);
+    Assert.AreNotSame(LCustomer.Orders[0], LClone.Orders[0]);
+  finally
+    FContext.FreeClone<TTestEagerCustomer>(LClone);
+  end;
 end;
 
 end.

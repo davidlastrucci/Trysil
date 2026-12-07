@@ -262,6 +262,7 @@ type
     FGenericConstructor: TRttiMethod;
     FClear: TRttiMethod;
     FAdd: TRttiMethod;
+    FToArray: TRttiMethod;
 
     procedure RaiseNotAList;
 
@@ -279,6 +280,7 @@ type
     function CreateObject: TObject;
     procedure Clear;
     procedure Add(const AObject: TObject);
+    function GetItems: TArray<TObject>;
 
     property GenericTypeInfo: PTypeInfo read GetGenericTypeInfo;
   end;
@@ -1024,6 +1026,7 @@ begin
   FGenericConstructor := nil;
   FClear := nil;
   FAdd := nil;
+  FToArray := nil;
 end;
 
 destructor TTRttiGenericList.Destroy;
@@ -1040,6 +1043,7 @@ begin
   SearchGenericConstructor;
   SearchClearMethod;
   SearchAddMethod;
+  FToArray := FType.GetMethod('ToArray');
 end;
 
 procedure TTRttiGenericList.RaiseNotAList;
@@ -1131,6 +1135,19 @@ end;
 procedure TTRttiGenericList.Add(const AObject: TObject);
 begin
   FAdd.Invoke(FObject, [AObject]);
+end;
+
+function TTRttiGenericList.GetItems: TArray<TObject>;
+var
+  LValue: TTValue;
+  LIndex: Integer;
+begin
+  if not Assigned(FToArray) then
+    RaiseNotAList;
+  LValue := FToArray.Invoke(FObject, []);
+  SetLength(result, LValue.GetArrayLength);
+  for LIndex := 0 to High(result) do
+    result[LIndex] := LValue.GetArrayElement(LIndex).AsObject;
 end;
 
 { TTRttiEntity<T> }

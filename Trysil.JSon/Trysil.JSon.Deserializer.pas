@@ -64,10 +64,18 @@ type
       const AColumnMap: TTColumnMap;
       const AObject: TObject;
       const AValue: TJSonValue);
+    function GetDetailArray(
+      const AName: String; const AJSon: TJSonValue): TJSonArray;
     procedure SetObjectValue(
       const AName: String;
       const AObject: TObject;
       const AJSon: TJSonValue);
+    procedure SetListValue(
+      const AName: String;
+      const AObject: TObject;
+      const AJSon: TJSonValue);
+    procedure AddListItem(
+      const AList: TTRttiGenericList; const AJSon: TJSonObject);
     procedure SetValue(
       const AColumnMap: TTColumnMap;
       const AObject: TObject;
@@ -243,6 +251,17 @@ begin
           AName]);
 end;
 
+function TTJSonDeserializer.GetDetailArray(
+  const AName: String; const AJSon: TJSonValue): TJSonArray;
+begin
+  if TTJSonValues.GetArray(AJSon, AName, result) =
+    TTJSonValueState.Invalid then
+    raise ETJSonException.CreateFmt(
+      TTLanguage.Instance.Translate(SNotValidJSonArray), [AName]);
+  if Assigned(result) then
+    CheckJSonObjects(result, AName);
+end;
+
 procedure TTJSonDeserializer.SetObjectValue(
   const AName: String;
   const AObject: TObject;
@@ -257,16 +276,9 @@ begin
   try
     if LLazyList.IsList then
     begin
-      if TTJSonValues.GetArray(AJSon, AName, LArray) =
-        TTJSonValueState.Invalid then
-        raise ETJSonException.CreateFmt(
-          TTLanguage.Instance.Translate(SNotValidJSonArray), [
-            AName]);
-
+      LArray := GetDetailArray(AName, AJSon);
       if Assigned(LArray) then
       begin
-        CheckJSonObjects(LArray, AName);
-
         LLazyList.PrepareList;
         for LValue in LArray do
         begin
@@ -277,6 +289,44 @@ begin
     end;
   finally
     LLazyList.Free;
+  end;
+end;
+
+procedure TTJSonDeserializer.SetListValue(
+  const AName: String;
+  const AObject: TObject;
+  const AJSon: TJSonValue);
+var
+  LArray: TJSonArray;
+  LList: TTRttiGenericList;
+  LValue: TJSonValue;
+begin
+  LArray := GetDetailArray(AName, AJSon);
+  if Assigned(LArray) then
+  begin
+    LList := TTRttiGenericList.Create(AObject);
+    try
+      LList.Clear;
+      for LValue in LArray do
+        AddListItem(LList, TJSonObject(LValue));
+    finally
+      LList.Free;
+    end;
+  end;
+end;
+
+procedure TTJSonDeserializer.AddListItem(
+  const AList: TTRttiGenericList; const AJSon: TJSonObject);
+var
+  LItem: TObject;
+begin
+  LItem := AList.CreateObject;
+  try
+    EntityFromJSon(AJSon, LItem);
+    AList.Add(LItem);
+  except
+    LItem.Free;
+    raise;
   end;
 end;
 
@@ -311,8 +361,10 @@ begin
     begin
       LName := GetName(LDetailColumnMap.Member.Name);
       LValue := LDetailColumnMap.Member.GetValue(AObject);
-      if LValue.IsObject then
-        SetObjectValue(LName, LValue.AsObject, AJSon);
+      if LValue.IsObject and TTRttiLazy.IsLazy(LValue.AsObject) then
+        SetObjectValue(LName, LValue.AsObject, AJSon)
+      else if LValue.IsObject then
+        SetListValue(LName, LValue.AsObject, AJSon);
     end;
   end;
 end;

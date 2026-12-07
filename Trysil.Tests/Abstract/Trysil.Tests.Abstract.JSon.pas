@@ -153,6 +153,9 @@ type
     procedure ADetailItemThatIsNotAnObjectLeavesTheDetail;
 
     [Test]
+    procedure AnEagerDetailListGoesToJSonAndBack;
+
+    [Test]
     procedure ABodyTheDeserializerCannotReadIsTheCallersFault;
 
     [Test]
@@ -365,6 +368,45 @@ begin
   FCreatedEntities.Add(LRestored);
   Assert.AreEqual<Integer>(2, LRestored.Orders.Count,
     'Lazy list must be populated from the JSON array, not reloaded from DB');
+end;
+
+procedure TTAbstractJSonTests.AnEagerDetailListGoesToJSonAndBack;
+var
+  LCustomer: TTestCustomer;
+  LOrder: TTestOrder;
+  LIndex: Integer;
+  LLoaded: TTestEagerCustomer;
+  LJson: String;
+  LRestored: TTestEagerCustomer;
+begin
+  LCustomer := FJSonContext.CreateEntity<TTestCustomer>();
+  FCreatedEntities.Add(LCustomer);
+  LCustomer.Name := 'EagerParent';
+  FJSonContext.Insert<TTestCustomer>(LCustomer);
+
+  for LIndex := 1 to 2 do
+  begin
+    LOrder := FJSonContext.CreateEntity<TTestOrder>();
+    FCreatedEntities.Add(LOrder);
+    LOrder.CustomerID := LCustomer.ID;
+    LOrder.Amount := LIndex * 10.0;
+    FJSonContext.Insert<TTestOrder>(LOrder);
+  end;
+
+  LLoaded := FJSonContext.Get<TTestEagerCustomer>(LCustomer.ID);
+  FCreatedEntities.Add(LLoaded);
+  LJson := FJSonContext.EntityToJSon<TTestEagerCustomer>(
+    LLoaded, TTJSonSerializerConfig.Create(-1, True));
+  Assert.Contains(LJson, '"orders"',
+    'The eager detail list must be written in the JSON');
+
+  Connection.Execute('DELETE FROM Orders');
+
+  LRestored := FJSonContext.EntityFromJSon<TTestEagerCustomer>(LJson);
+  FCreatedEntities.Add(LRestored);
+  Assert.AreEqual<Integer>(2, LRestored.Orders.Count,
+    'The eager detail list must be read back from the JSON array');
+  Assert.AreEqual(20.0, LRestored.Orders[1].Amount, 0.0001);
 end;
 
 procedure TTAbstractJSonTests.EntityFromJSonEmptyArrayDoesNotReloadFromDB;

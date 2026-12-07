@@ -774,6 +774,39 @@ type
     property Version: TTVersion read FVersion;
   end;
 
+{ TTestEagerCustomer - customer whose orders are read with it }
+
+  [TTable('Customers')]
+  [TSequence('CustomersID')]
+  TTestEagerCustomer = class
+  strict private
+    [TPrimaryKey]
+    [TColumn('ID')]
+    FID: TTPrimaryKey;
+
+    [TColumn('Name')]
+    FName: String;
+
+    [TColumn('Email')]
+    FEmail: String;
+
+    [TVersionColumn]
+    [TColumn('VersionID')]
+    FVersion: TTVersion;
+
+    [TDetailColumn('ID', 'CustomerID')]
+    FOrders: TTObjectList<TTestOrder>;
+  public
+    constructor Create;
+    destructor Destroy; override;
+
+    property ID: TTPrimaryKey read FID;
+    property Name: String read FName write FName;
+    property Email: String read FEmail write FEmail;
+    property Version: TTVersion read FVersion;
+    property Orders: TTObjectList<TTestOrder> read FOrders;
+  end;
+
 { TTestMissingColumn - maps a column the table does not have }
 
   [TTable('Customers')]
@@ -1638,6 +1671,20 @@ end;
 destructor TTestEagerOrder.Destroy;
 begin
   FCustomer.Free;
+  inherited Destroy;
+end;
+
+{ TTestEagerCustomer }
+
+constructor TTestEagerCustomer.Create;
+begin
+  inherited Create;
+  FOrders := TTObjectList<TTestOrder>.Create(True);
+end;
+
+destructor TTestEagerCustomer.Destroy;
+begin
+  FOrders.Free;
   inherited Destroy;
 end;
 
