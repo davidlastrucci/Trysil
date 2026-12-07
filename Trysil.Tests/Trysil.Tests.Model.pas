@@ -1622,6 +1622,35 @@ type
     property Version: TTVersion read FVersion;
   end;
 
+{ TTestBoundOrder - order exposing an unwrapped relation property for binding }
+
+  [TTable('Orders')]
+  [TSequence('OrdersID')]
+  TTestBoundOrder = class
+  strict private
+    [TPrimaryKey]
+    [TColumn('ID')]
+    FID: TTPrimaryKey;
+
+    [TColumn('CustomerID')]
+    FCustomer: TTLazy<TTestCustomer>;
+
+    [TColumn('Amount')]
+    FAmount: Double;
+
+    [TVersionColumn]
+    [TColumn('VersionID')]
+    FVersion: TTVersion;
+
+    function GetCustomer: TTestCustomer;
+    procedure SetCustomer(const AValue: TTestCustomer);
+  public
+    property ID: TTPrimaryKey read FID;
+    property Customer: TTestCustomer read GetCustomer write SetCustomer;
+    property Amount: Double read FAmount write FAmount;
+    property Version: TTVersion read FVersion;
+  end;
+
 { TTestCustomValidatedCustomer - entity with custom validator method }
 
   [TTable('Customers')]
@@ -1738,6 +1767,18 @@ end;
 function TTestJoinDetailCustomer.GetOrders: TTList<TTestJoinDetailOrder>;
 begin
   result := FOrders.List;
+end;
+
+{ TTestBoundOrder }
+
+function TTestBoundOrder.GetCustomer: TTestCustomer;
+begin
+  result := FCustomer.Entity;
+end;
+
+procedure TTestBoundOrder.SetCustomer(const AValue: TTestCustomer);
+begin
+  FCustomer.Entity := AValue;
 end;
 
 { TTestCustomValidatedCustomer }

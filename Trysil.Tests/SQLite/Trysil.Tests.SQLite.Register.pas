@@ -41,6 +41,7 @@ uses
   Trysil.Tests.SQLite.Relation,
   Trysil.Tests.SQLite.ContextApi,
   Trysil.Tests.SQLite.UpdateMode,
+  Trysil.Tests.SQLite.Binding,
   Trysil.Tests.SQLite.JSon,
   Trysil.Tests.SQLite.HttpEntity,
   Trysil.Tests.SQLite.AllTypes,
@@ -82,6 +83,7 @@ begin
     TDUnitX.RegisterTestFixture(TTSQLiteRelationTests);
     TDUnitX.RegisterTestFixture(TTSQLiteContextApiTests);
     TDUnitX.RegisterTestFixture(TTSQLiteUpdateModeTests);
+    TDUnitX.RegisterTestFixture(TTSQLiteBindingTests);
     TDUnitX.RegisterTestFixture(TTSQLiteJSonTests);
     TDUnitX.RegisterTestFixture(TTSQLiteHttpEntityTests);
     TDUnitX.RegisterTestFixture(TTSQLiteAllTypesTests);

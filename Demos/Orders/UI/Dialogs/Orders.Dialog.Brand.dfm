@@ -7,8 +7,7 @@ inherited BrandDialog: TBrandDialog
   inherited ContentPanel: TPanel
     Height = 51
     StyleElements = [seFont, seClient, seBorder]
-    ExplicitWidth = 488
-    ExplicitHeight = 11
+    ExplicitHeight = 51
     object DescriptionEdit: TLabeledEdit
       AlignWithMargins = True
       Left = 8
@@ -26,21 +25,11 @@ inherited BrandDialog: TBrandDialog
       MaxLength = 100
       TabOrder = 0
       Text = ''
-      ExplicitWidth = 472
     end
   end
   inherited ButtonPanel: TPanel
     Top = 51
     StyleElements = [seFont, seClient, seBorder]
-    ExplicitTop = 11
-    ExplicitWidth = 488
-    inherited OkButton: TButton
-      ExplicitLeft = 302
-      ExplicitHeight = 25
-    end
-    inherited CancelButton: TButton
-      ExplicitLeft = 395
-      ExplicitHeight = 25
-    end
+    ExplicitTop = 51
   end
 end

@@ -10,6 +10,8 @@
 *)
 unit Orders.Dialog.Product;
 
+{$WARN UNKNOWN_CUSTOM_ATTRIBUTE ERROR}
+
 interface
 
 uses
@@ -30,6 +32,7 @@ uses
   Trysil.Context,
   Trysil.Filter,
   Trysil.Generics.Collections,
+  Trysil.Binding.Attributes,
 
   Orders.Model.Brand,
   Orders.Model.Product,
@@ -40,30 +43,28 @@ type
 { TProductDialog }
 
   TProductDialog = class(TDialogBase)
+    [TBind('Description', 'Text')]
     DescriptionEdit: TLabeledEdit;
     BrandLabel: TLabel;
+    [TBindLookup('Brand', 'Description', 'ID')]
     BrandCombo: TComboBox;
+    [TBind('Price', 'Text')]
     PriceEdit: TLabeledEdit;
   strict private
     FProduct: TProduct;
     FBrands: TTList<TBrand>;
-
-    procedure FillBrandCombo;
-    function FindBrandIndex(const ABrand: TBrand): Integer;
 
     class function ShowDialog(
       const AContext: TTContext;
       const AProduct: TProduct;
       const ACaption: String): Boolean; static;
   strict protected
-    procedure LoadFromEntity; override;
-    procedure SaveToEntity; override;
+    function GetEntity: TObject; override;
+    procedure SetupLookups; override;
     procedure ApplyEntity; override;
   public
     constructor Create(const AContext: TTContext); override;
     destructor Destroy; override;
-
-    procedure AfterConstruction; override;
 
     class function Insert(
       const AContext: TTContext; const AProduct: TProduct): Boolean;
@@ -89,40 +90,10 @@ begin
   inherited Destroy;
 end;
 
-procedure TProductDialog.AfterConstruction;
-begin
-  inherited AfterConstruction;
-  FillBrandCombo;
-end;
-
-procedure TProductDialog.FillBrandCombo;
-var
-  LBrand: TBrand;
+procedure TProductDialog.SetupLookups;
 begin
   Context.Select<TBrand>(FBrands, TTFilter.Create('', 0, 'Description'));
-
-  BrandCombo.Items.BeginUpdate;
-  try
-    BrandCombo.Items.Clear;
-    for LBrand in FBrands do
-      BrandCombo.Items.AddObject(LBrand.Description, LBrand);
-  finally
-    BrandCombo.Items.EndUpdate;
-  end;
-end;
-
-function TProductDialog.FindBrandIndex(const ABrand: TBrand): Integer;
-var
-  LIndex: Integer;
-begin
-  result := -1;
-  if Assigned(ABrand) then
-    for LIndex := 0 to BrandCombo.Items.Count - 1 do
-      if BrandCombo.Items.Objects[LIndex] = ABrand then
-      begin
-        result := LIndex;
-        Break;
-      end;
+  Binding.SetLookupSource('Brand', FBrands);
 end;
 
 class function TProductDialog.ShowDialog(
@@ -154,22 +125,9 @@ begin
   result := ShowDialog(AContext, AProduct, 'Edit product');
 end;
 
-procedure TProductDialog.SaveToEntity;
+function TProductDialog.GetEntity: TObject;
 begin
-  if BrandCombo.ItemIndex >= 0 then
-    FProduct.Brand := TBrand(BrandCombo.Items.Objects[BrandCombo.ItemIndex])
-  else
-    FProduct.Brand := nil;
-  FProduct.Description := DescriptionEdit.Text;
-  FProduct.Price := StrToFloatDef(PriceEdit.Text, 0);
-end;
-
-procedure TProductDialog.LoadFromEntity;
-begin
-  BrandCombo.ItemIndex := FindBrandIndex(FProduct.Brand);
-
-  DescriptionEdit.Text := FProduct.Description;
-  PriceEdit.Text := FProduct.Price.ToString();
+  result := FProduct;
 end;
 
 procedure TProductDialog.ApplyEntity;

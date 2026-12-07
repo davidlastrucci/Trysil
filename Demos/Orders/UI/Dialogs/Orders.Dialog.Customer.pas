@@ -10,6 +10,8 @@
 *)
 unit Orders.Dialog.Customer;
 
+{$WARN UNKNOWN_CUSTOM_ATTRIBUTE ERROR}
+
 interface
 
 uses
@@ -28,6 +30,7 @@ uses
   Vcl.Mask,
 
   Trysil.Context,
+  Trysil.Binding.Attributes,
 
   Orders.Model.Customer,
   Orders.Dialog.Base;
@@ -37,12 +40,19 @@ type
 { TCustomerDialog }
 
   TCustomerDialog = class(TDialogBase)
+    [TBind('CompanyName', 'Text')]
     CompanyNameEdit: TLabeledEdit;
+    [TBind('Address', 'Text')]
     AddressEdit: TLabeledEdit;
+    [TBind('City', 'Text')]
     CityEdit: TLabeledEdit;
+    [TBind('Region', 'Text')]
     RegionEdit: TLabeledEdit;
+    [TBind('PostalCode', 'Text')]
     PostalCodeEdit: TLabeledEdit;
+    [TBind('Country', 'Text')]
     CountryEdit: TLabeledEdit;
+    [TBind('Email', 'Text')]
     EmailEdit: TLabeledEdit;
   strict private
     FCustomer: TCustomer;
@@ -52,8 +62,7 @@ type
       const ACustomer: TCustomer;
       const ACaption: String): Boolean; static;
   strict protected
-    procedure LoadFromEntity; override;
-    procedure SaveToEntity; override;
+    function GetEntity: TObject; override;
     procedure ApplyEntity; override;
   public
     class function Insert(
@@ -97,26 +106,9 @@ begin
   result := ShowDialog(AContext, ACustomer, 'Edit customer');
 end;
 
-procedure TCustomerDialog.LoadFromEntity;
+function TCustomerDialog.GetEntity: TObject;
 begin
-  CompanyNameEdit.Text := FCustomer.CompanyName;
-  AddressEdit.Text := FCustomer.Address;
-  CityEdit.Text := FCustomer.City;
-  RegionEdit.Text := FCustomer.Region;
-  PostalCodeEdit.Text := FCustomer.PostalCode;
-  CountryEdit.Text := FCustomer.Country;
-  EmailEdit.Text := FCustomer.Email;
-end;
-
-procedure TCustomerDialog.SaveToEntity;
-begin
-  FCustomer.CompanyName := CompanyNameEdit.Text;
-  FCustomer.Address := AddressEdit.Text;
-  FCustomer.City := CityEdit.Text;
-  FCustomer.Region := RegionEdit.Text;
-  FCustomer.PostalCode := PostalCodeEdit.Text;
-  FCustomer.Country := CountryEdit.Text;
-  FCustomer.Email := EmailEdit.Text;
+  result := FCustomer;
 end;
 
 procedure TCustomerDialog.ApplyEntity;

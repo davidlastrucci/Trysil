@@ -111,7 +111,7 @@
         <Icns_MainIcns>$(BDS)\bin\delphi_PROJECTICNS.icns</Icns_MainIcns>
         <DCC_ExeOutput>.\$(Platform)\$(Config)</DCC_ExeOutput>
         <DCC_DcuOutput>.\$(Platform)\$(Config)\Dcu</DCC_DcuOutput>
-        <DCC_UnitSearchPath>..\Trysil;..\Trysil\Data;..\Trysil\Data\FireDAC;..\Trysil\Data\SqlSyntax;..\Trysil.JSon;..\Trysil.Http;..\Trysil.Http\Authentication;..\Trysil.Http\Log;..\Trysil.Http\MultiTenant;..\Trysil.OpenAPI;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+        <DCC_UnitSearchPath>..\Trysil;..\Trysil\Data;..\Trysil\Data\FireDAC;..\Trysil\Data\SqlSyntax;..\Trysil.Binding;..\Trysil.JSon;..\Trysil.Http;..\Trysil.Http\Authentication;..\Trysil.Http\Log;..\Trysil.Http\MultiTenant;..\Trysil.OpenAPI;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
         <DCC_MapFile>3</DCC_MapFile>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Base_Android)'!=''">
@@ -237,6 +237,7 @@
         <DCCReference Include="Abstract\Trysil.Tests.Abstract.Relation.pas"/>
         <DCCReference Include="Abstract\Trysil.Tests.Abstract.ContextApi.pas"/>
         <DCCReference Include="Abstract\Trysil.Tests.Abstract.UpdateMode.pas"/>
+        <DCCReference Include="Abstract\Trysil.Tests.Abstract.Binding.pas"/>
         <DCCReference Include="Trysil.Tests.Http.Exceptions.pas"/>
         <DCCReference Include="Trysil.Tests.Cache.pas"/>
         <DCCReference Include="Trysil.Tests.LoadBalancing.pas"/>
@@ -280,6 +281,7 @@
         <DCCReference Include="SQLite\Trysil.Tests.SQLite.Relation.pas"/>
         <DCCReference Include="SQLite\Trysil.Tests.SQLite.ContextApi.pas"/>
         <DCCReference Include="SQLite\Trysil.Tests.SQLite.UpdateMode.pas"/>
+        <DCCReference Include="SQLite\Trysil.Tests.SQLite.Binding.pas"/>
         <DCCReference Include="SQLite\Trysil.Tests.SQLite.JSon.pas"/>
         <DCCReference Include="SQLite\Trysil.Tests.SQLite.HttpEntity.pas"/>
         <DCCReference Include="SQLite\Trysil.Tests.SQLite.AllTypes.pas"/>

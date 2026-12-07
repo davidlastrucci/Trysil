@@ -10,6 +10,8 @@
 *)
 unit Orders.Dialog.Order;
 
+{$WARN UNKNOWN_CUSTOM_ATTRIBUTE ERROR}
+
 interface
 
 uses
@@ -37,6 +39,7 @@ uses
   Trysil.Session,
   Trysil.Transaction,
   Trysil.Generics.Collections,
+  Trysil.Binding.Attributes,
 
   Orders.Model.Customer,
   Orders.Model.Order,
@@ -61,9 +64,12 @@ type
 
   TOrderDialog = class(TDialogBase)
     OrderDateLabel: TLabel;
+    [TBind('OrderDate', 'DateTime')]
     OrderDatePicker: TDateTimePicker;
     CustomerLabel: TLabel;
+    [TBindLookup('Customer', 'CompanyName', 'ID')]
     CustomerCombo: TComboBox;
+    [TBind('Cashed', 'Checked')]
     CashedCheck: TCheckBox;
     DetailsLabel: TLabel;
     DetailListView: TListView;
@@ -88,9 +94,6 @@ type
     FCustomers: TTList<TCustomer>;
     FSession: TTSession<TOrderDetail>;
 
-    procedure FillCustomerCombo;
-    function FindCustomerIndex(const ACustomer: TCustomer): Integer;
-
     procedure LoadDetailList;
     function GetSelectedDetail: TOrderDetail;
 
@@ -99,15 +102,14 @@ type
       const AOrder: TOrder;
       const ACaption: String): Boolean; static;
   strict protected
+    function GetEntity: TObject; override;
+    procedure SetupLookups; override;
     procedure LoadFromEntity; override;
-    procedure SaveToEntity; override;
     procedure ApplyEntity; override;
   public
     constructor Create(
       const AContext: TTContext; const AOrder: TOrder); reintroduce;
     destructor Destroy; override;
-
-    procedure AfterConstruction; override;
 
     class function Insert(
       const AContext: TTContext; const AOrder: TOrder): Boolean;
@@ -153,40 +155,15 @@ begin
   inherited Destroy;
 end;
 
-procedure TOrderDialog.AfterConstruction;
+function TOrderDialog.GetEntity: TObject;
 begin
-  inherited AfterConstruction;
-  FillCustomerCombo;
+  result := FOrder;
 end;
 
-procedure TOrderDialog.FillCustomerCombo;
-var
-  LCustomer: TCustomer;
+procedure TOrderDialog.SetupLookups;
 begin
   Context.Select<TCustomer>(FCustomers, TTFilter.Create('', 0, 'CompanyName'));
-
-  CustomerCombo.Items.BeginUpdate;
-  try
-    CustomerCombo.Items.Clear;
-    for LCustomer in FCustomers do
-      CustomerCombo.Items.AddObject(LCustomer.CompanyName, LCustomer);
-  finally
-    CustomerCombo.Items.EndUpdate;
-  end;
-end;
-
-function TOrderDialog.FindCustomerIndex(const ACustomer: TCustomer): Integer;
-var
-  LIndex: Integer;
-begin
-  result := -1;
-  if Assigned(ACustomer) then
-    for LIndex := 0 to CustomerCombo.Items.Count - 1 do
-      if CustomerCombo.Items.Objects[LIndex] = ACustomer then
-      begin
-        result := LIndex;
-        Break;
-      end;
+  Binding.SetLookupSource('Customer', FCustomers);
 end;
 
 class function TOrderDialog.ShowDialog(
@@ -219,20 +196,7 @@ end;
 
 procedure TOrderDialog.LoadFromEntity;
 begin
-  OrderDatePicker.Date := FOrder.OrderDate;
-  CustomerCombo.ItemIndex := FindCustomerIndex(FOrder.Customer);
-  CashedCheck.Checked := FOrder.Cashed;
   LoadDetailList;
-end;
-
-procedure TOrderDialog.SaveToEntity;
-begin
-  FOrder.OrderDate := OrderDatePicker.Date;
-  if CustomerCombo.ItemIndex >= 0 then
-    FOrder.Customer := TCustomer(CustomerCombo.Items.Objects[CustomerCombo.ItemIndex])
-  else
-    FOrder.Customer := nil;
-  FOrder.Cashed := CashedCheck.Checked;
 end;
 
 procedure TOrderDialog.ApplyEntity;

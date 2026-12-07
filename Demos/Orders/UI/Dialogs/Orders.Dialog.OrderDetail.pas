@@ -10,6 +10,8 @@
 *)
 unit Orders.Dialog.OrderDetail;
 
+{$WARN UNKNOWN_CUSTOM_ATTRIBUTE ERROR}
+
 interface
 
 uses
@@ -31,6 +33,7 @@ uses
   Trysil.Filter,
   Trysil.Session,
   Trysil.Generics.Collections,
+  Trysil.Binding.Attributes,
 
   Orders.Model.Product,
   Orders.Model.OrderDetail,
@@ -42,8 +45,11 @@ type
 
   TOrderDetailDialog = class(TDialogBase)
     ProductLabel: TLabel;
+    [TBindLookup('Product', 'Description', 'ID')]
     ProductCombo: TComboBox;
+    [TBind('Quantity', 'Text')]
     QuantityEdit: TLabeledEdit;
+    [TBind('Price', 'Text')]
     PriceEdit: TLabeledEdit;
     procedure ProductComboChange(Sender: TObject);
   strict private
@@ -51,8 +57,6 @@ type
     FSession: TTSession<TOrderDetail>;
     FProducts: TTList<TProduct>;
 
-    procedure FillProductCombo;
-    function FindProductIndex(const AProduct: TProduct): Integer;
     procedure FormCloseQuery(Sender: TObject; var ACanClose: Boolean);
 
     class function ShowDialog(
@@ -61,8 +65,8 @@ type
       const ASession: TTSession<TOrderDetail>;
       const ACaption: String): Boolean; static;
   strict protected
-    procedure LoadFromEntity; override;
-    procedure SaveToEntity; override;
+    function GetEntity: TObject; override;
+    procedure SetupLookups; override;
     procedure ApplyEntity; override;
   public
     constructor Create(
@@ -110,7 +114,12 @@ procedure TOrderDetailDialog.AfterConstruction;
 begin
   inherited AfterConstruction;
   OnCloseQuery := FormCloseQuery;
-  FillProductCombo;
+end;
+
+procedure TOrderDetailDialog.SetupLookups;
+begin
+  Context.Select<TProduct>(FProducts, TTFilter.Create('', 0, 'Description'));
+  Binding.SetLookupSource('Product', FProducts);
 end;
 
 procedure TOrderDetailDialog.FormCloseQuery(
@@ -121,36 +130,6 @@ begin
     MessageDlg('Please select a product.', mtWarning, [mbOK], 0);
     ACanClose := False;
   end;
-end;
-
-procedure TOrderDetailDialog.FillProductCombo;
-var
-  LProduct: TProduct;
-begin
-  Context.Select<TProduct>(FProducts, TTFilter.Create('', 0, 'Description'));
-
-  ProductCombo.Items.BeginUpdate;
-  try
-    ProductCombo.Items.Clear;
-    for LProduct in FProducts do
-      ProductCombo.Items.AddObject(LProduct.Description, LProduct);
-  finally
-    ProductCombo.Items.EndUpdate;
-  end;
-end;
-
-function TOrderDetailDialog.FindProductIndex(const AProduct: TProduct): Integer;
-var
-  LIndex: Integer;
-begin
-  result := -1;
-  if Assigned(AProduct) then
-    for LIndex := 0 to ProductCombo.Items.Count - 1 do
-      if ProductCombo.Items.Objects[LIndex] = AProduct then
-      begin
-        result := LIndex;
-        Break;
-      end;
 end;
 
 procedure TOrderDetailDialog.ProductComboChange(Sender: TObject);
@@ -197,21 +176,9 @@ begin
   result := ShowDialog(AContext, AOrderDetail, ASession, 'Edit detail');
 end;
 
-procedure TOrderDetailDialog.LoadFromEntity;
+function TOrderDetailDialog.GetEntity: TObject;
 begin
-  ProductCombo.ItemIndex := FindProductIndex(FOrderDetail.Product);
-  QuantityEdit.Text := FOrderDetail.Quantity.ToString();
-  PriceEdit.Text := FOrderDetail.Price.ToString();
-end;
-
-procedure TOrderDetailDialog.SaveToEntity;
-begin
-  if ProductCombo.ItemIndex >= 0 then
-    FOrderDetail.Product := TProduct(ProductCombo.Items.Objects[ProductCombo.ItemIndex])
-  else
-    FOrderDetail.Product := nil;
-  FOrderDetail.Quantity := StrToFloatDef(QuantityEdit.Text, 0);
-  FOrderDetail.Price := StrToFloatDef(PriceEdit.Text, 0);
+  result := FOrderDetail;
 end;
 
 procedure TOrderDetailDialog.ApplyEntity;

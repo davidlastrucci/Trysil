@@ -10,6 +10,8 @@
 *)
 unit Orders.Dialog.Brand;
 
+{$WARN UNKNOWN_CUSTOM_ATTRIBUTE ERROR}
+
 interface
 
 uses
@@ -29,6 +31,7 @@ uses
   Vcl.Mask,
 
   Trysil.Context,
+  Trysil.Binding.Attributes,
 
   Orders.Model.Brand,
   Orders.Dialog.Base;
@@ -38,6 +41,7 @@ type
 { TBrandDialog }
 
   TBrandDialog = class(TDialogBase)
+    [TBind('Description', 'Text')]
     DescriptionEdit: TLabeledEdit;
   strict private
     FBrand: TBrand;
@@ -47,8 +51,7 @@ type
       const ABrand: TBrand;
       const ACaption: String): Boolean; static;
   strict protected
-    procedure LoadFromEntity; override;
-    procedure SaveToEntity; override;
+    function GetEntity: TObject; override;
     procedure ApplyEntity; override;
   public
     class function Insert(
@@ -92,14 +95,9 @@ begin
   result := ShowDialog(AContext, ABrand, 'Edit brand');
 end;
 
-procedure TBrandDialog.LoadFromEntity;
+function TBrandDialog.GetEntity: TObject;
 begin
-  DescriptionEdit.Text := FBrand.Description;
-end;
-
-procedure TBrandDialog.SaveToEntity;
-begin
-  FBrand.Description := DescriptionEdit.Text;
+  result := FBrand;
 end;
 
 procedure TBrandDialog.ApplyEntity;

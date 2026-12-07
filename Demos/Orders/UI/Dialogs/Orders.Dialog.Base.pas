@@ -26,7 +26,8 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
 
-  Trysil.Context;
+  Trysil.Context,
+  Trysil.Binding;
 
 type
 
@@ -40,14 +41,20 @@ type
     procedure OkButtonClick(Sender: TObject);
   strict private
     FContext: TTContext;
+    FBinding: TTBinding;
   strict protected
-    procedure LoadFromEntity; virtual; abstract;
-    procedure SaveToEntity; virtual; abstract;
+    function GetEntity: TObject; virtual; abstract;
+    procedure SetupLookups; virtual;
+    procedure LoadFromEntity; virtual;
+    procedure SaveToEntity; virtual;
     procedure ApplyEntity; virtual; abstract;
 
     function Execute: Boolean;
+
+    property Binding: TTBinding read FBinding;
   public
     constructor Create(const AContext: TTContext); reintroduce; virtual;
+    destructor Destroy; override;
 
     property Context: TTContext read FContext;
   end;
@@ -64,14 +71,37 @@ begin
   FContext := AContext;
 end;
 
+destructor TDialogBase.Destroy;
+begin
+  FBinding.Free;
+  inherited Destroy;
+end;
+
+procedure TDialogBase.SetupLookups;
+begin
+end;
+
+procedure TDialogBase.LoadFromEntity;
+begin
+end;
+
+procedure TDialogBase.SaveToEntity;
+begin
+end;
+
 function TDialogBase.Execute: Boolean;
 begin
+  FBinding := TTBinding.Create(GetEntity, Self);
+  SetupLookups;
+  FBinding.Populate;
+  FBinding.Apply;
   LoadFromEntity;
   result := (ShowModal = mrOk);
 end;
 
 procedure TDialogBase.OkButtonClick(Sender: TObject);
 begin
+  FBinding.Retrieve;
   SaveToEntity;
   ApplyEntity;
   ModalResult := mrOk;
