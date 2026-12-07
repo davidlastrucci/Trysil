@@ -110,7 +110,7 @@ const
   SUninstallSwitch = 'uninstall';
   SIDEProcess = 'bds.exe';
 
-  Packages: array[0..10] of String = (
+  Packages: array[0..11] of String = (
     'Trysil',
     'Trysil.FirebirdSQL',
     'Trysil.InterBase',
@@ -119,15 +119,17 @@ const
     'Trysil.SqlServer',
     'Trysil.MariaDB',
     'Trysil.Oracle',
+    'Trysil.Binding',
     'Trysil.JSon',
     'Trysil.Http',
     'Trysil.OpenAPI');
 
-  SourceFolders: array[0..9] of String = (
+  SourceFolders: array[0..10] of String = (
     'Trysil',
     'Trysil\Data',
     'Trysil\Data\FireDAC',
     'Trysil\Data\SqlSyntax',
+    'Trysil.Binding',
     'Trysil.JSon',
     'Trysil.Http',
     'Trysil.Http\Authentication',
