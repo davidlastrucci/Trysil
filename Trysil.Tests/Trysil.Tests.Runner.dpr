@@ -81,6 +81,7 @@ uses
   Trysil.Tests.SQLite.ContextApi in 'SQLite\Trysil.Tests.SQLite.ContextApi.pas',
   Trysil.Tests.SQLite.UpdateMode in 'SQLite\Trysil.Tests.SQLite.UpdateMode.pas',
   Trysil.Tests.SQLite.Binding in 'SQLite\Trysil.Tests.SQLite.Binding.pas',
+  Trysil.Tests.SQLite.ListBinding in 'SQLite\Trysil.Tests.SQLite.ListBinding.pas',
   Trysil.Tests.SQLite.Dataset.Model in 'SQLite\Trysil.Tests.SQLite.Dataset.Model.pas',
   Trysil.Tests.SQLite.Dataset in 'SQLite\Trysil.Tests.SQLite.Dataset.pas',
   Trysil.Tests.SQLite.Dataset.Types in 'SQLite\Trysil.Tests.SQLite.Dataset.Types.pas',

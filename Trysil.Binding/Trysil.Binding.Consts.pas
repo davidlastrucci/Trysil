@@ -20,6 +20,8 @@ resourcestring
   SBindingPropertyNotFound = 'Binding property "%s" not found on class "%s".';
   SBindingConverterRequired = 'No converter found for binding "%s" (%s) to "%s" (%s).';
   SBindingLookupNotFound = 'Binding lookup not found for property "%s".';
+  SBindingColumnsNotFound = 'No binding columns declared for the control "%s".';
+  SBindingColumnCount = 'The control "%s" has %d columns, but %d binding columns are declared.';
 
 implementation
 

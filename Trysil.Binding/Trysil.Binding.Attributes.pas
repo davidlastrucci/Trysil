@@ -51,6 +51,21 @@ type
     property KeyProperty: String read FKeyProperty;
   end;
 
+{ TBindColumnAttribute }
+
+  TBindColumnAttribute = class(TCustomAttribute)
+  strict private
+    FPropertyPath: String;
+    FFormat: String;
+  public
+    constructor Create(const APropertyPath: String); overload;
+    constructor Create(
+      const APropertyPath: String; const AFormat: String); overload;
+
+    property PropertyPath: String read FPropertyPath;
+    property Format: String read FFormat;
+  end;
+
 implementation
 
 { TBindAttribute }
@@ -75,6 +90,21 @@ begin
   FEntityProperty := AEntityProperty;
   FDisplayProperty := ADisplayProperty;
   FKeyProperty := AKeyProperty;
+end;
+
+{ TBindColumnAttribute }
+
+constructor TBindColumnAttribute.Create(const APropertyPath: String);
+begin
+  Create(APropertyPath, String.Empty);
+end;
+
+constructor TBindColumnAttribute.Create(
+  const APropertyPath: String; const AFormat: String);
+begin
+  inherited Create;
+  FPropertyPath := APropertyPath;
+  FFormat := AFormat;
 end;
 
 end.

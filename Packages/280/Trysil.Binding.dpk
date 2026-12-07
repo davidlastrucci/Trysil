@@ -39,6 +39,7 @@ contains
   Trysil.Binding.Converter in '..\..\Trysil.Binding\Trysil.Binding.Converter.pas',
   Trysil.Binding.Exceptions in '..\..\Trysil.Binding\Trysil.Binding.Exceptions.pas',
   Trysil.Binding in '..\..\Trysil.Binding\Trysil.Binding.pas',
-  Trysil.Dataset in '..\..\Trysil.Binding\Trysil.Dataset.pas';
+  Trysil.Dataset in '..\..\Trysil.Binding\Trysil.Dataset.pas',
+  Trysil.Binding.List in '..\..\Trysil.Binding\Trysil.Binding.List.pas';
 
 end.

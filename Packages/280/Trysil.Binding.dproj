@@ -160,6 +160,7 @@
         <DCCReference Include="..\..\Trysil.Binding\Trysil.Binding.Exceptions.pas"/>
         <DCCReference Include="..\..\Trysil.Binding\Trysil.Binding.pas"/>
         <DCCReference Include="..\..\Trysil.Binding\Trysil.Dataset.pas"/>
+        <DCCReference Include="..\..\Trysil.Binding\Trysil.Binding.List.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

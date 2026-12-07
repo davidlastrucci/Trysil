@@ -30,6 +30,9 @@
         <Projects Include="Trysil.Binding.dproj">
             <Dependencies>Trysil.dproj</Dependencies>
         </Projects>
+        <Projects Include="Trysil.Binding.Vcl.dproj">
+            <Dependencies>Trysil.dproj;Trysil.Binding.dproj</Dependencies>
+        </Projects>
         <Projects Include="Trysil.JSon.dproj">
             <Dependencies>Trysil.dproj</Dependencies>
         </Projects>
@@ -128,6 +131,15 @@
     <Target Name="Trysil_Binding:Make">
         <MSBuild Projects="Trysil.Binding.dproj" Targets="Make"/>
     </Target>
+    <Target Name="Trysil_Binding_Vcl">
+        <MSBuild Projects="Trysil.Binding.Vcl.dproj"/>
+    </Target>
+    <Target Name="Trysil_Binding_Vcl:Clean">
+        <MSBuild Projects="Trysil.Binding.Vcl.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="Trysil_Binding_Vcl:Make">
+        <MSBuild Projects="Trysil.Binding.Vcl.dproj" Targets="Make"/>
+    </Target>
     <Target Name="Trysil_JSon">
         <MSBuild Projects="Trysil.JSon.dproj"/>
     </Target>
@@ -156,13 +168,13 @@
         <MSBuild Projects="Trysil.OpenAPI.dproj" Targets="Make"/>
     </Target>
     <Target Name="Build">
-        <CallTarget Targets="Trysil;Trysil_FirebirdSQL;Trysil_PostgreSQL;Trysil_SQLite;Trysil_SqlServer;Trysil_InterBase;Trysil_MariaDB;Trysil_Oracle;Trysil_Binding;Trysil_JSon;Trysil_Http;Trysil_OpenAPI"/>
+        <CallTarget Targets="Trysil;Trysil_FirebirdSQL;Trysil_PostgreSQL;Trysil_SQLite;Trysil_SqlServer;Trysil_InterBase;Trysil_MariaDB;Trysil_Oracle;Trysil_Binding;Trysil_Binding_Vcl;Trysil_JSon;Trysil_Http;Trysil_OpenAPI"/>
     </Target>
     <Target Name="Clean">
-        <CallTarget Targets="Trysil:Clean;Trysil_FirebirdSQL:Clean;Trysil_PostgreSQL:Clean;Trysil_SQLite:Clean;Trysil_SqlServer:Clean;Trysil_InterBase:Clean;Trysil_MariaDB:Clean;Trysil_Oracle:Clean;Trysil_Binding:Clean;Trysil_JSon:Clean;Trysil_Http:Clean;Trysil_OpenAPI:Clean"/>
+        <CallTarget Targets="Trysil:Clean;Trysil_FirebirdSQL:Clean;Trysil_PostgreSQL:Clean;Trysil_SQLite:Clean;Trysil_SqlServer:Clean;Trysil_InterBase:Clean;Trysil_MariaDB:Clean;Trysil_Oracle:Clean;Trysil_Binding:Clean;Trysil_Binding_Vcl:Clean;Trysil_JSon:Clean;Trysil_Http:Clean;Trysil_OpenAPI:Clean"/>
     </Target>
     <Target Name="Make">
-        <CallTarget Targets="Trysil:Make;Trysil_FirebirdSQL:Make;Trysil_PostgreSQL:Make;Trysil_SQLite:Make;Trysil_SqlServer:Make;Trysil_InterBase:Make;Trysil_MariaDB:Make;Trysil_Oracle:Make;Trysil_Binding:Make;Trysil_JSon:Make;Trysil_Http:Make;Trysil_OpenAPI:Make"/>
+        <CallTarget Targets="Trysil:Make;Trysil_FirebirdSQL:Make;Trysil_PostgreSQL:Make;Trysil_SQLite:Make;Trysil_SqlServer:Make;Trysil_InterBase:Make;Trysil_MariaDB:Make;Trysil_Oracle:Make;Trysil_Binding:Make;Trysil_Binding_Vcl:Make;Trysil_JSon:Make;Trysil_Http:Make;Trysil_OpenAPI:Make"/>
     </Target>
     <Import Project="$(BDS)\Bin\CodeGear.Group.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Group.Targets')"/>
     <ItemGroup Condition="'$(BuildGroup)'=='Win32 &amp; Win64'">
@@ -216,6 +228,12 @@
         </BuildGroupProject>
         <BuildGroupProject Include="Trysil.Binding.dproj">
             <ProjectGuid>{F934682C-7256-42BE-91EE-4910798CBA2E}</ProjectGuid>
+            <Configurations>Debug;Release</Configurations>
+            <Platforms>Win32;Win64</Platforms>
+            <Enabled>True</Enabled>
+        </BuildGroupProject>
+        <BuildGroupProject Include="Trysil.Binding.Vcl.dproj">
+            <ProjectGuid>{E15836C2-BF78-4700-85A2-4386B7154E4E}</ProjectGuid>
             <Configurations>Debug;Release</Configurations>
             <Platforms>Win32;Win64</Platforms>
             <Enabled>True</Enabled>
