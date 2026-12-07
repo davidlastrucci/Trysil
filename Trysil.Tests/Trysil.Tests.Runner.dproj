@@ -282,6 +282,9 @@
         <DCCReference Include="SQLite\Trysil.Tests.SQLite.ContextApi.pas"/>
         <DCCReference Include="SQLite\Trysil.Tests.SQLite.UpdateMode.pas"/>
         <DCCReference Include="SQLite\Trysil.Tests.SQLite.Binding.pas"/>
+        <DCCReference Include="SQLite\Trysil.Tests.SQLite.Dataset.Model.pas"/>
+        <DCCReference Include="SQLite\Trysil.Tests.SQLite.Dataset.pas"/>
+        <DCCReference Include="SQLite\Trysil.Tests.SQLite.Dataset.Types.pas"/>
         <DCCReference Include="SQLite\Trysil.Tests.SQLite.JSon.pas"/>
         <DCCReference Include="SQLite\Trysil.Tests.SQLite.HttpEntity.pas"/>
         <DCCReference Include="SQLite\Trysil.Tests.SQLite.AllTypes.pas"/>
