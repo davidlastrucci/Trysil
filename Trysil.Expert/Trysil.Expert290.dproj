@@ -232,6 +232,9 @@
         <DCCReference Include="UI\Trysil.Expert.UI.DesignEntity.pas">
             <Form>TDesignEntityForm</Form>
         </DCCReference>
+        <DCCReference Include="UI\Trysil.Expert.UI.DesignIndexes.pas">
+            <Form>TDesignIndexesForm</Form>
+        </DCCReference>
         <DCCReference Include="UI\Trysil.Expert.UI.DesignColumn.pas">
             <Form>TDesignColumnForm</Form>
         </DCCReference>

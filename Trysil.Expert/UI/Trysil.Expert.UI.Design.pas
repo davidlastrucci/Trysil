@@ -41,6 +41,7 @@ uses
   Trysil.Expert.UI.Images,
   Trysil.Expert.UI.Classes,
   Trysil.Expert.UI.DesignEntity,
+  Trysil.Expert.UI.DesignIndexes,
   Trysil.Expert.UI.DesignColumn,
   Trysil.Expert.UI.DesignColumn.DataTypeColumn,
   Trysil.Expert.UI.DesignColumn.EntityTypeColumn,
@@ -60,6 +61,7 @@ type
     DeletePropertyAction: TAction;
     MovePropertyUpAction: TAction;
     MovePropertyDownAction: TAction;
+    IndexesAction: TAction;
     TreeViewPanel: TPanel;
     TreeViewTitlePanel: TPanel;
     TreeViewToolBarPanel: TPanel;
@@ -75,6 +77,7 @@ type
     DeletePropertyButton: TSpeedButton;
     MovePropertyUpButton: TSpeedButton;
     MovePropertyDownButton: TSpeedButton;
+    IndexesButton: TSpeedButton;
     ListView: TListView;
     SaveButton: TButton;
     CancelButton: TButton;
@@ -92,6 +95,7 @@ type
     procedure DeleteProperty(Sender: TObject);
     procedure MovePropertyUp(Sender: TObject);
     procedure MovePropertyDown(Sender: TObject);
+    procedure ShowIndexes(Sender: TObject);
     procedure TreeViewChange(Sender: TObject; Node: TTreeNode);
     procedure SaveButtonClick(Sender: TObject);
   strict private
@@ -105,6 +109,8 @@ type
     function SelectedColumn: TTAbstractColumn;
     procedure SelectColumn(const AColumn: TTAbstractColumn);
     procedure UpdateMoveActions;
+    function CanDeleteColumn(
+      const AEntity: TTEntity; const AColumn: TTAbstractColumn): Boolean;
 
     procedure ShowEntities;
     procedure ShowColumns;
@@ -166,6 +172,7 @@ begin
   DeleteEntityAction.Enabled := EditEntityAction.Enabled;
 
   AddNewPropertyAction.Enabled := EditEntityAction.Enabled;
+  IndexesAction.Enabled := EditEntityAction.Enabled;
 
   LItem := ListView.Selected;
   LEnabled := EditEntityAction.Enabled and Assigned(LItem) and
@@ -253,6 +260,15 @@ begin
     ShowColumns;
     SelectColumn(LColumn);
   end;
+end;
+
+procedure TTDesignForm.ShowIndexes(Sender: TObject);
+var
+  LEntity: TTEntity;
+begin
+  LEntity := SelectedEntity;
+  if IndexesAction.Enabled and Assigned(LEntity) then
+    TTDesignIndexesForm.ShowDialog(FEntities, LEntity);
 end;
 
 procedure TTDesignForm.ShowEntities;
@@ -444,18 +460,34 @@ begin
     if Assigned(LItem) then
     begin
       LColumn := LColumnItem.Value;
-      if MessageDlg(
+      if CanDeleteColumn(LEntity, LColumn) and (MessageDlg(
         Format(SDeleteColumn, [LItem.Caption]),
         TMsgDlgType.mtConfirmation,
         [TMsgDlgBtn.mbYes, TMsgDlgBtn.mbNo],
         0,
-        TMsgDlgBtn.mbNo) = mrYes then
+        TMsgDlgBtn.mbNo) = mrYes) then
       begin
         LEntity.Columns.DeleteColumn(LColumn);
         ListView.Items.Delete(LItem.Index);
       end;
     end;
   end;
+end;
+
+function TTDesignForm.CanDeleteColumn(
+  const AEntity: TTEntity; const AColumn: TTAbstractColumn): Boolean;
+var
+  LIndex: TTUniqueIndex;
+begin
+  LIndex := AEntity.UniqueIndexes.FindIndexUsing(AColumn);
+  result := not Assigned(LIndex);
+  if not result then
+    MessageDlg(
+      Format(SColumnInUniqueIndex, [
+        AColumn.Name, LIndex.IndexName(AEntity.TableName)]),
+      TMsgDlgType.mtError,
+      [TMsgDlgBtn.mbOK],
+      0);
 end;
 
 procedure TTDesignForm.TreeViewChange(Sender: TObject; Node: TTreeNode);

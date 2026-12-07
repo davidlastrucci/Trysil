@@ -51,6 +51,7 @@ uses
   Trysil.Expert.UI.Prompter in 'UI\Trysil.Expert.UI.Prompter.pas',
   Trysil.Expert.UI.Design in 'UI\Trysil.Expert.UI.Design.pas' {TDesignForm},
   Trysil.Expert.UI.DesignEntity in 'UI\Trysil.Expert.UI.DesignEntity.pas' {TDesignEntityForm},
+  Trysil.Expert.UI.DesignIndexes in 'UI\Trysil.Expert.UI.DesignIndexes.pas' {TDesignIndexesForm},
   Trysil.Expert.UI.DesignColumn in 'UI\Trysil.Expert.UI.DesignColumn.pas' {TDesignColumnForm},
   Trysil.Expert.UI.DesignColumn.DataTypeColumn in 'UI\Trysil.Expert.UI.DesignColumn.DataTypeColumn.pas' {TDesignDataTypeColumnForm: TFrame},
   Trysil.Expert.UI.DesignColumn.EntityTypeColumn in 'UI\Trysil.Expert.UI.DesignColumn.EntityTypeColumn.pas' {TDesignEntityTypeColumnForm: TFrame},

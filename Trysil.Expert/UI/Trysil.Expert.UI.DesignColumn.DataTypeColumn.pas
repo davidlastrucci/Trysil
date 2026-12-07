@@ -63,6 +63,7 @@ type
     procedure ColumnToControls;
     procedure CheckColumn;
     procedure CheckNames;
+    procedure CheckUniqueIndex;
     procedure ControlsToColumn;
   strict protected
     function HelpPage: String; override;
@@ -183,6 +184,19 @@ begin
       end;
 end;
 
+procedure TTDesignDataTypeColumnForm.CheckUniqueIndex;
+var
+  LIndex: TTUniqueIndex;
+begin
+  LIndex := FEntity.UniqueIndexes.FindIndexUsing(FColumn);
+  if Assigned(LIndex) then
+    FValidator.Check(
+      (not RequiredCheckbox.Checked) or
+      (TTDataType(DataTypeComboBox.ItemIndex + 1) in [dtMemo, dtBlob]),
+      Format(SColumnInUniqueIndex, [
+        FColumn.Name, LIndex.IndexName(FEntity.TableName)]));
+end;
+
 procedure TTDesignDataTypeColumnForm.ControlsToColumn;
 begin
   FColumn.Name := NameTextbox.Text;
@@ -198,6 +212,7 @@ begin
   FValidator.Clear;
   CheckColumn;
   CheckNames;
+  CheckUniqueIndex;
   if not FValidator.IsValid then
     MessageDlg(FValidator.Messages, TMsgDlgType.mtError, [TMsgDlgBtn.mbOK], 0)
   else

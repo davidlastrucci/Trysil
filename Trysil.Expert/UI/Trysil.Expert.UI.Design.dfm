@@ -172,6 +172,22 @@ inherited TDesignForm: TTDesignForm
           ShowHint = True
           ExplicitLeft = 112
         end
+        object IndexesButton: TSpeedButton
+          AlignWithMargins = True
+          Left = 148
+          Top = 0
+          Width = 60
+          Height = 28
+          Margins.Left = 4
+          Margins.Top = 0
+          Margins.Right = 0
+          Margins.Bottom = 2
+          Action = IndexesAction
+          Align = alLeft
+          Flat = True
+          ParentShowHint = False
+          ShowHint = True
+        end
       end
     end
     object TreeViewPanel: TPanel
@@ -377,6 +393,12 @@ inherited TDesignForm: TTDesignForm
       ImageIndex = 7
       ShortCut = 16424
       OnExecute = MovePropertyDown
+    end
+    object IndexesAction: TAction
+      Caption = 'Indexes'
+      Enabled = False
+      Hint = 'Indexes'
+      OnExecute = ShowIndexes
     end
   end
   object ImageList: TImageList
