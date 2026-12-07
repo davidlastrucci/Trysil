@@ -65,16 +65,19 @@ type
     FName: String;
     FColumns: TObjectList<TTSchemaColumn>;
     FIndexedColumns: TList<String>;
+    FIndexNames: TList<String>;
   public
     constructor Create(const AName: String);
     destructor Destroy; override;
 
     function FindColumn(const AName: String): TTSchemaColumn;
     function HasIndexOn(const AColumnName: String): Boolean;
+    function HasIndex(const AName: String): Boolean;
 
     property Name: String read FName;
     property Columns: TObjectList<TTSchemaColumn> read FColumns;
     property IndexedColumns: TList<String> read FIndexedColumns;
+    property IndexNames: TList<String> read FIndexNames;
   end;
 
 { TTSchema }
@@ -129,10 +132,12 @@ begin
   FName := AName;
   FColumns := TObjectList<TTSchemaColumn>.Create(True);
   FIndexedColumns := TList<String>.Create;
+  FIndexNames := TList<String>.Create;
 end;
 
 destructor TTSchemaTable.Destroy;
 begin
+  FIndexNames.Free;
   FIndexedColumns.Free;
   FColumns.Free;
   inherited Destroy;
@@ -162,6 +167,16 @@ begin
       result := True;
       Break;
     end;
+end;
+
+function TTSchemaTable.HasIndex(const AName: String): Boolean;
+var
+  LName: String;
+begin
+  result := False;
+  for LName in FIndexNames do
+    if String.Compare(LName, AName, True) = 0 then
+      result := True;
 end;
 
 { TTSchema }

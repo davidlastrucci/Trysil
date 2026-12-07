@@ -293,6 +293,7 @@ end;
 procedure TTSchemaReader.ReadIndexes(const ATable: TTSchemaTable);
 var
   LMetaInfo: TFDMetaInfoQuery;
+  LIndexName: String;
   LColumnName: String;
 begin
   LMetaInfo := CreateMetaInfo(TFDPhysMetaInfoKind.mkIndexes);
@@ -301,8 +302,9 @@ begin
     LMetaInfo.Open;
     while not LMetaInfo.Eof do
     begin
-      LColumnName := ReadIndexFirstColumn(
-        ATable.Name, LMetaInfo.FieldByName('INDEX_NAME').AsString);
+      LIndexName := LMetaInfo.FieldByName('INDEX_NAME').AsString;
+      ATable.IndexNames.Add(LIndexName);
+      LColumnName := ReadIndexFirstColumn(ATable.Name, LIndexName);
       if not LColumnName.IsEmpty then
         ATable.IndexedColumns.Add(LColumnName);
       LMetaInfo.Next;

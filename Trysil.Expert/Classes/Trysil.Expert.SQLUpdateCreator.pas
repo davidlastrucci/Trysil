@@ -30,6 +30,9 @@ type
   TTSQLUpdateCreator = class
   strict private
     const DifferenceFormat: String = '-- %0:s.%1:s: model %2:s, database %3:s';
+    const RemovedIndexFormat: String = '-- %s is no longer in the model:';
+    const CoveredIndexFormat: String = '-- %s is covered by %s:';
+    const UniqueIndexPrefix: String = 'UIDX_';
   strict private
     FCreator: TTAbstractSQLCreator;
     FSchema: TTSchema;
@@ -58,7 +61,19 @@ type
     procedure AlignTable(const AEntity: TTEntity; const ATable: TTSchemaTable);
     procedure AlignEntity(const AEntity: TTEntity);
     function IndexNeeded(const AIndex: TTIndex): Boolean;
-    procedure AlignIndexes;
+    function ExistingIndexNeeded(
+      const AIndex: TTIndex; const ATable: TTSchemaTable): Boolean;
+    procedure CreateIndexes;
+    function IsModelUniqueIndex(
+      const ATableName: String; const AIndexName: String): Boolean;
+    procedure SuggestDrop(
+      const ATableName: String;
+      const AIndexName: String;
+      const AReason: String);
+    procedure SuggestCoveredIndex(const AIndex: TTIndex);
+    procedure SuggestRemovedIndexes(const AEntity: TTEntity);
+    procedure SuggestDrops(const AEntities: TList<TTEntity>);
+    procedure AlignIndexes(const AEntities: TList<TTEntity>);
   public
     constructor Create(
       const ACreatorType: TTSQLCreatorType; const ASchema: TTSchema);
@@ -248,14 +263,27 @@ function TTSQLUpdateCreator.IndexNeeded(const AIndex: TTIndex): Boolean;
 var
   LTable: TTSchemaTable;
 begin
-  LTable := FSchema.FindTable(AIndex.TableName);
-  if Assigned(LTable) then
-    result := not LTable.HasIndexOn(AIndex.ColumnName)
-  else
-    result := FCreatedTables.Contains(AIndex.TableName.ToUpper);
+  result := not FCreator.IsCovered(AIndex);
+  if result then
+  begin
+    LTable := FSchema.FindTable(AIndex.TableName);
+    if Assigned(LTable) then
+      result := ExistingIndexNeeded(AIndex, LTable)
+    else
+      result := FCreatedTables.Contains(AIndex.TableName.ToUpper);
+  end;
 end;
 
-procedure TTSQLUpdateCreator.AlignIndexes;
+function TTSQLUpdateCreator.ExistingIndexNeeded(
+  const AIndex: TTIndex; const ATable: TTSchemaTable): Boolean;
+begin
+  if AIndex.Unique then
+    result := not ATable.HasIndex(AIndex.Name)
+  else
+    result := not ATable.HasIndexOn(AIndex.ColumnName);
+end;
+
+procedure TTSQLUpdateCreator.CreateIndexes;
 var
   LIndex: TTIndex;
 begin
@@ -267,13 +295,83 @@ begin
     end;
 end;
 
+function TTSQLUpdateCreator.IsModelUniqueIndex(
+  const ATableName: String; const AIndexName: String): Boolean;
+var
+  LIndex: TTIndex;
+begin
+  result := False;
+  for LIndex in FCreator.Indexes do
+    if LIndex.Unique and
+      SameText(LIndex.TableName, ATableName) and
+      SameText(LIndex.Name, AIndexName) then
+      result := True;
+end;
+
+procedure TTSQLUpdateCreator.SuggestDrop(
+  const ATableName: String;
+  const AIndexName: String;
+  const AReason: String);
+begin
+  FStatements.AppendLine;
+  FStatements.Append(AReason);
+  FStatements.Append('-- %s', [
+    FCreator.GetDropIndexSyntax(ATableName, AIndexName)]);
+  FHasStatements := True;
+end;
+
+procedure TTSQLUpdateCreator.SuggestCoveredIndex(const AIndex: TTIndex);
+var
+  LTable: TTSchemaTable;
+begin
+  LTable := FSchema.FindTable(AIndex.TableName);
+  if FCreator.IsCovered(AIndex) and
+    Assigned(LTable) and LTable.HasIndex(AIndex.Name) then
+    SuggestDrop(
+      LTable.Name,
+      AIndex.Name,
+      Format(CoveredIndexFormat, [
+        AIndex.Name, FCreator.CoveringIndexName(AIndex)]));
+end;
+
+procedure TTSQLUpdateCreator.SuggestRemovedIndexes(const AEntity: TTEntity);
+var
+  LTable: TTSchemaTable;
+  LName: String;
+begin
+  LTable := FSchema.FindTable(AEntity.TableName);
+  if Assigned(LTable) then
+    for LName in LTable.IndexNames do
+      if LName.ToUpper.StartsWith(UniqueIndexPrefix) and
+        not IsModelUniqueIndex(LTable.Name, LName) then
+        SuggestDrop(
+          LTable.Name, LName, Format(RemovedIndexFormat, [LName]));
+end;
+
+procedure TTSQLUpdateCreator.SuggestDrops(const AEntities: TList<TTEntity>);
+var
+  LIndex: TTIndex;
+  LEntity: TTEntity;
+begin
+  for LIndex in FCreator.Indexes do
+    SuggestCoveredIndex(LIndex);
+  for LEntity in AEntities do
+    SuggestRemovedIndexes(LEntity);
+end;
+
+procedure TTSQLUpdateCreator.AlignIndexes(const AEntities: TList<TTEntity>);
+begin
+  CreateIndexes;
+  SuggestDrops(AEntities);
+end;
+
 procedure TTSQLUpdateCreator.AlignEntities(const AEntities: TList<TTEntity>);
 var
   LEntity: TTEntity;
 begin
   for LEntity in AEntities do
     AlignEntity(LEntity);
-  AlignIndexes;
+  AlignIndexes(AEntities);
 end;
 
 function TTSQLUpdateCreator.ToString: String;

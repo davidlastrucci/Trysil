@@ -100,7 +100,11 @@ type
       const AEntity: TTEntity;
       const AColumn: TTAbstractColumn);
     procedure CollectIndexes(const AEntity: TTEntity);
+    function CoveringIndexName(const AIndex: TTIndex): String;
     function IsCovered(const AIndex: TTIndex): Boolean;
+    function GetDropIndexSyntax(
+      const ATableName: String;
+      const AIndexName: String): String; virtual;
     procedure CreateIndex(
       const ASource: TTSourceWriter; const AIndex: TTIndex);
     procedure CreateIndexes(const ASource: TTSourceWriter);
@@ -159,6 +163,10 @@ type
       const ASize: Integer): String; override;
     function GetPrimaryKeySyntax(
       const AColumnName: String; const AEntity: TTEntity): String; override;
+  public
+    function GetDropIndexSyntax(
+      const ATableName: String;
+      const AIndexName: String): String; override;
   end;
 
 { TTOracleCreator }
@@ -228,6 +236,10 @@ type
       const ASize: Integer): String; override;
     function GetPrimaryKeySyntax(
       const AColumnName: String; const AEntity: TTEntity): String; override;
+  public
+    function GetDropIndexSyntax(
+      const ATableName: String;
+      const AIndexName: String): String; override;
   end;
 
 { TTSQLCreatorType }
@@ -402,17 +414,29 @@ begin
     result := result + [LColumn.ColumnName];
 end;
 
-function TTAbstractSQLCreator.IsCovered(const AIndex: TTIndex): Boolean;
+function TTAbstractSQLCreator.CoveringIndexName(
+  const AIndex: TTIndex): String;
 var
   LIndex: TTIndex;
 begin
-  result := False;
+  result := String.Empty;
   if not AIndex.Unique then
     for LIndex in FIndexes do
       if LIndex.Unique and
         SameText(LIndex.TableName, AIndex.TableName) and
         SameText(LIndex.ColumnName, AIndex.ColumnName) then
-        result := True;
+        result := LIndex.Name;
+end;
+
+function TTAbstractSQLCreator.IsCovered(const AIndex: TTIndex): Boolean;
+begin
+  result := not CoveringIndexName(AIndex).IsEmpty;
+end;
+
+function TTAbstractSQLCreator.GetDropIndexSyntax(
+  const ATableName: String; const AIndexName: String): String;
+begin
+  result := Format('DROP INDEX %s;', [AIndexName]);
 end;
 
 procedure TTAbstractSQLCreator.CreateIndex(
@@ -676,6 +700,12 @@ begin
   result := Format('PRIMARY KEY (%s)', [AColumnName]);
 end;
 
+function TTMariaDBCreator.GetDropIndexSyntax(
+  const ATableName: String; const AIndexName: String): String;
+begin
+  result := Format('DROP INDEX %s ON %s;', [AIndexName, ATableName]);
+end;
+
 { TTOracleCreator }
 
 function TTOracleCreator.GetAddColumnSyntax(
@@ -904,6 +934,12 @@ function TTMSSQLCreator.GetPrimaryKeySyntax(
 begin
   result := Format('CONSTRAINT PK_%s PRIMARY KEY CLUSTERED (%s ASC)', [
     AEntity.TableName, AColumnName]);
+end;
+
+function TTMSSQLCreator.GetDropIndexSyntax(
+  const ATableName: String; const AIndexName: String): String;
+begin
+  result := Format('DROP INDEX %s ON %s;', [AIndexName, ATableName]);
 end;
 
 { TTSQLCreator }
