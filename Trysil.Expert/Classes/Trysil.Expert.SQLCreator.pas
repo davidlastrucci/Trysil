@@ -29,13 +29,26 @@ type
   TTIndex = record
   strict private
     FTableName: String;
-    FColumnName: String;
+    FName: String;
+    FColumnNames: TArray<String>;
+    FUnique: Boolean;
+
+    function GetColumnName: String;
   public
     constructor Create(
-      const ATableName: String; const AColumnName: String);
+      const ATableName: String; const AColumnName: String); overload;
+    constructor Create(
+      const ATableName: String;
+      const AName: String;
+      const AColumnNames: TArray<String>); overload;
+
+    function ColumnList: String;
 
     property TableName: String read FTableName;
-    property ColumnName: String read FColumnName;
+    property Name: String read FName;
+    property ColumnName: String read GetColumnName;
+    property ColumnNames: TArray<String> read FColumnNames;
+    property Unique: Boolean read FUnique;
   end;
 
 { TTAbstractSQLCreator }
@@ -48,6 +61,9 @@ type
       const ATableName: String; const AColumnName: String): Boolean;
     procedure AddIndex(
       const ATableName: String; const AColumnName: String);
+    procedure AddUniqueIndexes(const AEntity: TTEntity);
+    function UniqueIndexColumns(
+      const AIndex: TTUniqueIndex): TArray<String>;
     procedure AddCreateTable(
       const ASource: TTSourceWriter; const AEntity: TTEntity);
     procedure AddColumns(
@@ -84,6 +100,7 @@ type
       const AEntity: TTEntity;
       const AColumn: TTAbstractColumn);
     procedure CollectIndexes(const AEntity: TTEntity);
+    function IsCovered(const AIndex: TTIndex): Boolean;
     procedure CreateIndex(
       const ASource: TTSourceWriter; const AIndex: TTIndex);
     procedure CreateIndexes(const ASource: TTSourceWriter);
@@ -250,7 +267,30 @@ constructor TTIndex.Create(
   const ATableName: String; const AColumnName: String);
 begin
   FTableName := ATableName;
-  FColumnName := AColumnName;
+  FName := Format('IDX_%s_%s', [ATableName, AColumnName]);
+  FColumnNames := [AColumnName];
+  FUnique := False;
+end;
+
+constructor TTIndex.Create(
+  const ATableName: String;
+  const AName: String;
+  const AColumnNames: TArray<String>);
+begin
+  FTableName := ATableName;
+  FName := AName;
+  FColumnNames := AColumnNames;
+  FUnique := True;
+end;
+
+function TTIndex.GetColumnName: String;
+begin
+  result := FColumnNames[0];
+end;
+
+function TTIndex.ColumnList: String;
+begin
+  result := String.Join(', ', FColumnNames);
 end;
 
 { TTAbstractSQLCreator }
@@ -314,7 +354,8 @@ var
 begin
   result := False;
   for LIndex in FIndexes do
-    if SameText(LIndex.TableName, ATableName) and
+    if (not LIndex.Unique) and
+      SameText(LIndex.TableName, ATableName) and
       SameText(LIndex.ColumnName, AColumnName) then
       result := True;
 end;
@@ -335,13 +376,55 @@ begin
       AddIndex(TTLazyListColumn(LColumn).TableName, LColumn.ColumnName)
     else if LColumn is TTLazyColumn then
       AddIndex(AEntity.TableName, LColumn.ColumnName);
+  AddUniqueIndexes(AEntity);
+end;
+
+procedure TTAbstractSQLCreator.AddUniqueIndexes(const AEntity: TTEntity);
+var
+  LIndex: TTUniqueIndex;
+begin
+  for LIndex in AEntity.UniqueIndexes.Indexes do
+    if LIndex.Columns.Count > 0 then
+      FIndexes.Add(
+        TTIndex.Create(
+          AEntity.TableName,
+          LIndex.IndexName(AEntity.TableName),
+          UniqueIndexColumns(LIndex)));
+end;
+
+function TTAbstractSQLCreator.UniqueIndexColumns(
+  const AIndex: TTUniqueIndex): TArray<String>;
+var
+  LColumn: TTAbstractColumn;
+begin
+  result := [];
+  for LColumn in AIndex.Columns do
+    result := result + [LColumn.ColumnName];
+end;
+
+function TTAbstractSQLCreator.IsCovered(const AIndex: TTIndex): Boolean;
+var
+  LIndex: TTIndex;
+begin
+  result := False;
+  if not AIndex.Unique then
+    for LIndex in FIndexes do
+      if LIndex.Unique and
+        SameText(LIndex.TableName, AIndex.TableName) and
+        SameText(LIndex.ColumnName, AIndex.ColumnName) then
+        result := True;
 end;
 
 procedure TTAbstractSQLCreator.CreateIndex(
   const ASource: TTSourceWriter; const AIndex: TTIndex);
+const
+  Kinds: array [Boolean] of String = ('INDEX', 'UNIQUE INDEX');
 begin
-  ASource.Append('CREATE INDEX IDX_%0:s_%1:s ON %0:s (%1:s);', [
-    AIndex.TableName, AIndex.ColumnName]);
+  ASource.Append('CREATE %s %s ON %s (%s);', [
+    Kinds[AIndex.Unique],
+    AIndex.Name,
+    AIndex.TableName,
+    AIndex.ColumnList]);
 end;
 
 procedure TTAbstractSQLCreator.CreateIndexes(const ASource: TTSourceWriter);
@@ -349,7 +432,8 @@ var
   LIndex: TTIndex;
 begin
   for LIndex in FIndexes do
-    CreateIndex(ASource, LIndex);
+    if not IsCovered(LIndex) then
+      CreateIndex(ASource, LIndex);
 end;
 
 function TTAbstractSQLCreator.ColumnType(
