@@ -86,6 +86,10 @@ type
     property Format: String read FFormat;
   end;
 
+{ TDatasetFieldAttribute }
+
+  TDatasetFieldAttribute = class(TCustomAttribute);
+
 implementation
 
 { TBindAttribute }

@@ -22,7 +22,8 @@ uses
   Trysil.Attributes,
   Trysil.Validation.Attributes,
   Trysil.Generics.Collections,
-  Trysil.Lazy;
+  Trysil.Lazy,
+  Trysil.Binding.Attributes;
 
 type
 
@@ -151,6 +152,44 @@ type
     property VersionID: TTVersion read FVersionID;
   end;
 
+{ TTestValuedProduct }
+
+  [TTable('Products')]
+  [TSequence('ProductsID')]
+  TTestValuedProduct = class
+  strict private
+    [TColumn('ID')]
+    [TPrimaryKey]
+    FID: TTPrimaryKey;
+
+    [TColumn('Code')]
+    FCode: String;
+
+    [TColumn('Quantity')]
+    FQuantity: Integer;
+
+    [TColumn('Price')]
+    FPrice: Currency;
+
+    [TColumn('VersionID')]
+    [TVersionColumn]
+    FVersionID: TTVersion;
+
+    function GetStockValue: Currency;
+    function GetDoubleQuantity: Integer;
+  public
+    property ID: TTPrimaryKey read FID;
+    property Code: String read FCode write FCode;
+    property Quantity: Integer read FQuantity write FQuantity;
+    property Price: Currency read FPrice write FPrice;
+    property VersionID: TTVersion read FVersionID;
+
+    [TDatasetField]
+    property StockValue: Currency read GetStockValue;
+
+    property DoubleQuantity: Integer read GetDoubleQuantity;
+  end;
+
 implementation
 
 { TTestCategory }
@@ -177,6 +216,18 @@ destructor TTestEagerCategory.Destroy;
 begin
   FProducts.Free;
   inherited Destroy;
+end;
+
+{ TTestValuedProduct }
+
+function TTestValuedProduct.GetStockValue: Currency;
+begin
+  result := FQuantity * FPrice;
+end;
+
+function TTestValuedProduct.GetDoubleQuantity: Integer;
+begin
+  result := FQuantity * 2;
 end;
 
 end.

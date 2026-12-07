@@ -34,7 +34,8 @@ uses
   Trysil.Generics.Collections,
   Trysil.Context,
   Trysil.Session,
-  Trysil.Lazy;
+  Trysil.Lazy,
+  Trysil.Binding.Attributes;
 
 type
 
@@ -142,6 +143,8 @@ type
     FTableMap: TTTableMap;
     FTableMetadata: TTTableMetadata;
     FFieldColumnMap: TDictionary<String, TTColumnMap>;
+    FRttiContext: TRttiContext;
+    FPropertyFields: TDictionary<String, TRttiProperty>;
     FEditingEntity: T;
     FEditingIndex: Integer;
     FRecordIndex: Integer;
@@ -219,10 +222,17 @@ type
     function FindColumnMap(const AField: TField): TTColumnMap;
     function FindColumnMapByName(const AColumnName: String): TTColumnMap;
     procedure AddFieldDef(const AColumnMetadata: TTColumnMetadata);
+    procedure AddPropertyFieldDefs;
+    procedure AddPropertyFieldDef(const AProperty: TRttiProperty);
+    function IsDatasetField(const AProperty: TRttiProperty): Boolean;
+    function PropertyFieldType(const AType: TRttiType): TFieldType;
+    function SimpleFieldType(const ATypeInfo: PTypeInfo): TFieldType;
+    function KindFieldType(const AKind: TTypeKind): TFieldType;
 
     procedure BuildFieldColumnMap;
     procedure SetReadOnlyFields;
     procedure SetReadOnlyField(const AColumnMap: TTColumnMap);
+    procedure SetReadOnlyPropertyFields;
 
     procedure CopyEntityValues(const ASource: T; const ADest: T);
 
@@ -242,6 +252,18 @@ type
       const AField: TField;
       var ABuffer: TValueBuffer);
     function WriteValueToBuffer(
+      const AValue: TValue;
+      const AField: TField;
+      var ABuffer: TValueBuffer): Boolean;
+    function ReadEntityField(
+      const AEntity: T;
+      const AField: TField;
+      var ABuffer: TValueBuffer): Boolean;
+    function WriteLazyIDToBuffer(
+      const AColumnMap: TTColumnMap;
+      const AEntity: T;
+      var ABuffer: TValueBuffer): Boolean;
+    function WriteMemberValue(
       const AValue: TValue;
       const AField: TField;
       var ABuffer: TValueBuffer): Boolean;
@@ -364,6 +386,10 @@ resourcestring
   SDatasetInvalidRecord = 'Dataset: invalid record position.';
   SDatasetNotDetailList =
     'Dataset: the list is not the list of a detail column of %s.';
+  SDatasetFieldType =
+    'Dataset: the property %s.%s has a type a field cannot show.';
+  SDatasetFieldName =
+    'Dataset: the property %s.%s has the name of a field already there.';
 
 implementation
 
@@ -614,6 +640,8 @@ begin
   FMasterKey := 0;
   FReopen := False;
   FFieldColumnMap := TDictionary<String, TTColumnMap>.Create;
+  FRttiContext := TRttiContext.Create;
+  FPropertyFields := TDictionary<String, TRttiProperty>.Create;
 end;
 
 destructor TTDataset<T>.Destroy;
@@ -625,6 +653,7 @@ begin
     FMasterLink.Free;
   if Assigned(FMasterSource) then
     FMasterSource.Free;
+  FPropertyFields.Free;
   FFieldColumnMap.Free;
   inherited Destroy;
 end;
@@ -708,6 +737,95 @@ begin
       AColumnMetadata.DataSize);
 end;
 
+procedure TTDataset<T>.AddPropertyFieldDefs;
+var
+  LProperty: TRttiProperty;
+begin
+  FPropertyFields.Clear;
+  for LProperty in FRttiContext.GetType(TypeInfo(T)).GetProperties do
+    if IsDatasetField(LProperty) then
+      AddPropertyFieldDef(LProperty);
+end;
+
+function TTDataset<T>.IsDatasetField(const AProperty: TRttiProperty): Boolean;
+var
+  LAttribute: TCustomAttribute;
+begin
+  result := False;
+  for LAttribute in AProperty.GetAttributes do
+    if LAttribute is TDatasetFieldAttribute then
+      result := True;
+end;
+
+procedure TTDataset<T>.AddPropertyFieldDef(const AProperty: TRttiProperty);
+const
+  StringFieldSize = 255;
+var
+  LFieldType: TFieldType;
+begin
+  if FieldDefs.IndexOf(AProperty.Name) >= 0 then
+    raise ETException.CreateFmt(
+      TTLanguage.Instance.Translate(SDatasetFieldName), [
+        AProperty.Parent.Name, AProperty.Name]);
+  LFieldType := PropertyFieldType(AProperty.PropertyType);
+  if LFieldType = ftUnknown then
+    raise ETException.CreateFmt(
+      TTLanguage.Instance.Translate(SDatasetFieldType), [
+        AProperty.Parent.Name, AProperty.Name]);
+  if LFieldType = ftWideString then
+    FieldDefs.Add(AProperty.Name, LFieldType, StringFieldSize)
+  else
+    FieldDefs.Add(AProperty.Name, LFieldType, 0);
+  FPropertyFields.Add(AProperty.Name.ToLowerInvariant, AProperty);
+end;
+
+function TTDataset<T>.PropertyFieldType(const AType: TRttiType): TFieldType;
+var
+  LValueField: TRttiField;
+begin
+  result := ftUnknown;
+  if AType.Name.StartsWith('TTNullable<') then
+  begin
+    LValueField := AType.GetField('FValue');
+    if Assigned(LValueField) then
+      result := SimpleFieldType(LValueField.FieldType.Handle);
+  end
+  else
+    result := SimpleFieldType(AType.Handle);
+end;
+
+function TTDataset<T>.SimpleFieldType(const ATypeInfo: PTypeInfo): TFieldType;
+begin
+  if ATypeInfo = TypeInfo(Currency) then
+    result := ftCurrency
+  else if ATypeInfo = TypeInfo(TDateTime) then
+    result := ftDateTime
+  else if ATypeInfo = TypeInfo(TDate) then
+    result := ftDate
+  else if ATypeInfo = TypeInfo(TTime) then
+    result := ftTime
+  else if ATypeInfo = TypeInfo(Boolean) then
+    result := ftBoolean
+  else
+    result := KindFieldType(ATypeInfo^.Kind);
+end;
+
+function TTDataset<T>.KindFieldType(const AKind: TTypeKind): TFieldType;
+begin
+  case AKind of
+    tkInteger:
+      result := ftInteger;
+    tkInt64:
+      result := ftLargeint;
+    tkFloat:
+      result := ftFloat;
+    tkString, tkLString, tkWString, tkUString:
+      result := ftWideString;
+  else
+    result := ftUnknown;
+  end;
+end;
+
 procedure TTDataset<T>.BuildFieldColumnMap;
 var
   LColumnMap: TTColumnMap;
@@ -740,6 +858,20 @@ begin
   SetReadOnlyField(FTableMap.Columns.UpdatedChangeTracking.ChangedBy);
   SetReadOnlyField(FTableMap.Columns.DeletedChangeTracking.ChangedAt);
   SetReadOnlyField(FTableMap.Columns.DeletedChangeTracking.ChangedBy);
+  SetReadOnlyPropertyFields;
+end;
+
+procedure TTDataset<T>.SetReadOnlyPropertyFields;
+var
+  LName: String;
+  LField: TField;
+begin
+  for LName in FPropertyFields.Keys do
+  begin
+    LField := FindField(LName);
+    if Assigned(LField) then
+      LField.ReadOnly := True;
+  end;
 end;
 
 procedure TTDataset<T>.CopyEntityValues(const ASource: T; const ADest: T);
@@ -1211,6 +1343,7 @@ begin
   DestroyFields;
 
   FFieldColumnMap.Clear;
+  FPropertyFields.Clear;
   FIsOpen := False;
 end;
 
@@ -1233,6 +1366,7 @@ begin
 
   for LColumnMetadata in FTableMetadata.Columns do
     AddFieldDef(LColumnMetadata);
+  AddPropertyFieldDefs;
 end;
 
 function TTDataset<T>.GetRecordSize: Word;
@@ -1385,11 +1519,6 @@ function TTDataset<T>.GetFieldData(
   Field: TField; var Buffer: TValueBuffer): Boolean;
 var
   LEntity: T;
-  LColumnMap: TTColumnMap;
-  LValue: TValue;
-  LMethod: TRttiMethod;
-  LID: TTPrimaryKey;
-  LIsNull: Boolean;
 begin
   result := False;
 
@@ -1399,48 +1528,70 @@ begin
   begin
     LEntity := GetActiveEntity;
     if Assigned(LEntity) then
+      result := ReadEntityField(LEntity, Field, Buffer);
+  end;
+end;
+
+function TTDataset<T>.ReadEntityField(
+  const AEntity: T;
+  const AField: TField;
+  var ABuffer: TValueBuffer): Boolean;
+var
+  LColumnMap: TTColumnMap;
+  LProperty: TRttiProperty;
+begin
+  result := False;
+  LColumnMap := FindColumnMap(AField);
+  if Assigned(LColumnMap) and LColumnMap.Member.IsClass then
+    result := WriteLazyIDToBuffer(LColumnMap, AEntity, ABuffer)
+  else if Assigned(LColumnMap) then
+    result := WriteMemberValue(
+      LColumnMap.Member.GetValue(AEntity), AField, ABuffer)
+  else if FPropertyFields.TryGetValue(
+    AField.FieldName.ToLowerInvariant, LProperty) then
+    result := WriteMemberValue(
+      LProperty.GetValue(TObject(AEntity)), AField, ABuffer);
+end;
+
+function TTDataset<T>.WriteLazyIDToBuffer(
+  const AColumnMap: TTColumnMap;
+  const AEntity: T;
+  var ABuffer: TValueBuffer): Boolean;
+var
+  LID: TTPrimaryKey;
+begin
+  LID := GetLazyID(AColumnMap, AEntity);
+  result := LID <> 0;
+  if result and (Length(ABuffer) > 0) then
+    PInteger(@ABuffer[0])^ := LID;
+end;
+
+function TTDataset<T>.WriteMemberValue(
+  const AValue: TValue;
+  const AField: TField;
+  var ABuffer: TValueBuffer): Boolean;
+var
+  LValue: TValue;
+  LMethod: TRttiMethod;
+  LIsNull: Boolean;
+begin
+  result := False;
+  LValue := AValue;
+  LIsNull := False;
+  if LValue.IsNullable then
+  begin
+    LIsNull := LValue.IsNull;
+    if not LIsNull then
     begin
-      LColumnMap := FindColumnMap(Field);
-      if Assigned(LColumnMap) then
-      begin
-        if LColumnMap.Member.IsClass then
-        begin
-          LID := GetLazyID(LColumnMap, LEntity);
-          if LID <> 0 then
-          begin
-            result := True;
-            if Length(Buffer) > 0 then
-              PInteger(@Buffer[0])^ := LID;
-          end;
-        end
-        else
-        begin
-          LValue := LColumnMap.Member.GetValue(LEntity);
-          LIsNull := False;
-
-          if LValue.IsNullable then
-          begin
-            LIsNull := LValue.IsNull;
-            if not LIsNull then
-            begin
-              LMethod :=
-                TTValueOrDefaultCache.Instance.GetValueOrDefault(
-                  LValue.TypeInfo);
-              LValue := LMethod.Invoke(LValue, []);
-            end;
-          end;
-
-          if not LIsNull then
-          begin
-            if Length(Buffer) = 0 then
-              result := True
-            else
-              result := WriteValueToBuffer(LValue, Field, Buffer);
-          end;
-        end;
-      end;
+      LMethod := TTValueOrDefaultCache.Instance.GetValueOrDefault(
+        LValue.TypeInfo);
+      LValue := LMethod.Invoke(LValue, []);
     end;
   end;
+  if (not LIsNull) and (Length(ABuffer) = 0) then
+    result := True
+  else if not LIsNull then
+    result := WriteValueToBuffer(LValue, AField, ABuffer);
 end;
 
 procedure TTDataset<T>.SetFieldData(

@@ -44,6 +44,7 @@ type
     FDataset: TTDataset<TTestProduct>;
     FCategories: TTDataset<TTestCategory>;
     FEagerCategories: TTDataset<TTestEagerCategory>;
+    FValuedProducts: TTDataset<TTestValuedProduct>;
     FLastCategory: TTestCategory;
 
     procedure CreateDatabase;
@@ -58,6 +59,7 @@ type
     procedure SortByDescription;
     procedure OpenMasterDetail;
     procedure OpenEagerMasterDetail;
+    procedure OpenValuedProducts;
     function IsOtherDetailLoaded: Boolean;
     function ReadCodes: String;
     procedure SaveFreshDescription;
@@ -221,6 +223,18 @@ type
 
     [Test]
     procedure AnInsertedEagerDetailGetsTheMasterKey;
+
+    [Test]
+    procedure ADatasetFieldShowsTheProperty;
+
+    [Test]
+    procedure ADatasetFieldFollowsTheEditedRecord;
+
+    [Test]
+    procedure ADatasetFieldIsReadOnly;
+
+    [Test]
+    procedure APropertyWithoutTheAttributeIsNoField;
   end;
 
 implementation
@@ -288,6 +302,7 @@ begin
   FDataset := nil;
   FCategories := nil;
   FEagerCategories := nil;
+  FValuedProducts := nil;
   FLastCategory := nil;
 end;
 
@@ -299,6 +314,8 @@ begin
     FCategories.Free;
   if Assigned(FEagerCategories) then
     FEagerCategories.Free;
+  if Assigned(FValuedProducts) then
+    FValuedProducts.Free;
   FContext.Free;
   FConnection.Free;
 end;
@@ -414,6 +431,13 @@ begin
       result := ACategory.Products;
     end);
   FDataset.Open;
+end;
+
+procedure TTSQLiteDatasetTests.OpenValuedProducts;
+begin
+  FValuedProducts := TTDataset<TTestValuedProduct>.Create(FContext);
+  FValuedProducts.Open;
+  FValuedProducts.First;
 end;
 
 function TTSQLiteDatasetTests.IsOtherDetailLoaded: Boolean;
@@ -1034,6 +1058,37 @@ begin
   FDataset.ApplyUpdates;
   Assert.AreEqual<Integer>(
     2, QueryValue('SELECT CategoryID FROM Products WHERE Code = ''P004'''));
+end;
+
+procedure TTSQLiteDatasetTests.ADatasetFieldShowsTheProperty;
+begin
+  OpenValuedProducts;
+  Assert.IsNotNull(FValuedProducts.FindField('StockValue'));
+  Assert.AreEqual(
+    42.0, FValuedProducts.FieldByName('StockValue').AsFloat, 0.0001);
+end;
+
+procedure TTSQLiteDatasetTests.ADatasetFieldFollowsTheEditedRecord;
+begin
+  OpenValuedProducts;
+  FValuedProducts.Edit;
+  FValuedProducts.FieldByName('Quantity').AsInteger := 10;
+  Assert.AreEqual(
+    3.5, FValuedProducts.FieldByName('StockValue').AsFloat, 0.0001);
+  FValuedProducts.Cancel;
+end;
+
+procedure TTSQLiteDatasetTests.ADatasetFieldIsReadOnly;
+begin
+  OpenValuedProducts;
+  Assert.IsTrue(FValuedProducts.FieldByName('StockValue').ReadOnly);
+end;
+
+procedure TTSQLiteDatasetTests.APropertyWithoutTheAttributeIsNoField;
+begin
+  OpenValuedProducts;
+  Assert.IsNull(FValuedProducts.FindField('DoubleQuantity'));
+  Assert.AreEqual<Integer>(6, FValuedProducts.FieldCount);
 end;
 
 end.
