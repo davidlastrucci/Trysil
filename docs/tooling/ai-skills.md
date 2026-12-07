@@ -10,6 +10,7 @@ The skills cover these areas:
 | `trysil-json` | `TTJSonContext`, serialization & deserialization, `DatasetToJSon`, `MetadataToJSon` |
 | `trysil-http` | Attribute-routed controllers, `TTHttpServer`, authentication, CORS, multi-tenant hosting |
 | `trysil-openapi` | `TTOpenApi<C>` OpenAPI 3.1 document for a `TTHttpServer`, `[TTag]`/`[TSummary]`/`[TRequestBody]`/`[TResponse]` attributes, entity schemas and validation constraints |
+| `trysil-binding` | `TTBinding` for one entity on plain controls, `TTDataset<T>` for lists in data-aware controls, master/detail |
 
 ## Installing from the Trysil Expert
 

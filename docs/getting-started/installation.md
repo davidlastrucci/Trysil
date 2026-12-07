@@ -58,9 +58,10 @@ The group project builds all packages in the correct dependency order:
 
 1. **Trysil** -- core ORM
 2. **Trysil.SQLite** / **Trysil.SqlServer** / **Trysil.PostgreSQL** / **Trysil.FirebirdSQL** / **Trysil.InterBase** / **Trysil.MariaDB** / **Trysil.Oracle** -- database drivers (seven, and the build groups carry all of them)
-3. **Trysil.JSon** -- JSON serialization
-4. **Trysil.Http** -- HTTP REST server
-5. **Trysil.OpenAPI** -- OpenAPI document of the HTTP server
+3. **Trysil.Binding** -- field binding and `TTDataset`
+4. **Trysil.JSon** -- JSON serialization
+5. **Trysil.Http** -- HTTP REST server
+6. **Trysil.OpenAPI** -- OpenAPI document of the HTTP server
 
 ### From the Command Line
 
