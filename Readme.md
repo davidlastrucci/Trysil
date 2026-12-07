@@ -32,6 +32,7 @@
 - **JSON serialization** — full round-trip with `TTJSonContext`
 - **REST HTTP module** — attribute-based routing, CORS, JWT (HS256 and RS256, with `kid` key rotation), multi-tenant support
 - **OpenAPI 3.1 document** - `Trysil.OpenAPI` describes the HTTP server, entity schemas and validation constraints included, on `/openapi.json`
+- **Form binding** - `Trysil.Binding` puts entities on a form: `TTBinding` binds one entity to plain controls, `TTDataset<T>` is a `TDataSet` over entities for data-aware controls, and list binding fills a `TListView` or a `TStringGrid`, VCL and FMX
 - **Nullable types** — `TTNullable<T>` generic wrapper
 - **Connection pooling** — delegated to FireDAC
 - **Structured logging** — SQL tracing with thread-safe correlation IDs
@@ -176,7 +177,8 @@ boss install davidlastrucci/Trysil
 Boss adds the core sources to the Search Path, subfolders included. For the JSON
 and HTTP modules add `modules\Trysil\Trysil.JSon` and `modules\Trysil\Trysil.Http`
 as well, together with the three subfolders of the latter: `Authentication`,
-`Log` and `MultiTenant`. For the OpenAPI document add `modules\Trysil\Trysil.OpenAPI`.
+`Log` and `MultiTenant`. For the OpenAPI document add `modules\Trysil\Trysil.OpenAPI`,
+for form binding `modules\Trysil\Trysil.Binding`.
 
 ### Manual
 
@@ -230,7 +232,8 @@ Modules
   ├── Trysil          → ORM core
   ├── Trysil.JSon     → JSON serialization via TTJSonContext
   ├── Trysil.Http     → REST hosting, routing, CORS, JWT, multi-tenant
-  └── Trysil.OpenAPI  → OpenAPI 3.1 document of the HTTP server
+  ├── Trysil.OpenAPI  → OpenAPI 3.1 document of the HTTP server
+  └── Trysil.Binding  → entities on VCL and FMX forms: TTBinding, TTDataset<T>, list binding
 ```
 
 ## The Name
