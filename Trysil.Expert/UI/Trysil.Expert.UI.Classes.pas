@@ -17,7 +17,8 @@ uses
   System.Classes,
   Vcl.ComCtrls,
 
-  Trysil.Expert.Model;
+  Trysil.Expert.Model,
+  Trysil.Expert.IOTA;
 
 type
 
@@ -35,8 +36,12 @@ type
 { TTEntityTreeNode }
 
   TTEntityTreeNode = class(TTTreeNode<TTEntity>)
+  strict private
+    FReadOnly: Boolean;
   strict protected
     procedure SetValue(const AValue: TTEntity); override;
+  public
+    property ReadOnly: Boolean read FReadOnly;
   end;
 
 { TTListItem<T> }
@@ -79,6 +84,7 @@ procedure TTEntityTreeNode.SetValue(const AValue: TTEntity);
 begin
   inherited SetValue(AValue);
   ImageIndex := 0;
+  FReadOnly := not TTIOTA.TemplateUnitName(AValue.Name).IsEmpty;
 end;
 
 { TTListItem<T> }

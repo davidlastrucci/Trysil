@@ -946,7 +946,8 @@ begin
         if LColumn is TTObjectColumn then
         begin
           LUsedEntity := SearchEntityByName(TTObjectColumn(LColumn).ObjectName);
-          if LUsedEntity <> LEntity then
+          if (LUsedEntity <> LEntity) and
+            (not LUses.Contains(LUsedEntity)) then
             LUses.Add(LUsedEntity);
 
           if LColumn is TTLazyListColumn then

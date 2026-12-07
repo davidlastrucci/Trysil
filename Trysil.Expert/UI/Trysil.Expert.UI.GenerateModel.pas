@@ -336,11 +336,12 @@ begin
   EntitiesListView.Items.BeginUpdate;
   try
     for LEntity in FEntities.Entities do
-    begin
-      LItem := EntitiesListView.Items.Add;
-      LEntityItem.Value := LEntity;
-      LItem.Checked := True;
-    end;
+      if TTIOTA.TemplateUnitName(LEntity.Name).IsEmpty then
+      begin
+        LItem := EntitiesListView.Items.Add;
+        LEntityItem.Value := LEntity;
+        LItem.Checked := True;
+      end;
   finally
     EntitiesListView.Items.EndUpdate;
   end;

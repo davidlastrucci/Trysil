@@ -154,17 +154,21 @@ end;
 procedure TTDesignForm.ActionListUpdate(
   Action: TBasicAction; var Handled: Boolean);
 var
+  LNode: TTreeNode;
+  LEntityNode: TTEntityTreeNode absolute LNode;
   LItem: TListItem;
   LColumnItem: TTColumnListItem absolute LItem;
   LEnabled: Boolean;
 begin
-  EditEntityAction.Enabled := Assigned(TreeView.Selected);
+  LNode := TreeView.Selected;
+  EditEntityAction.Enabled :=
+    Assigned(LNode) and (not LEntityNode.ReadOnly);
   DeleteEntityAction.Enabled := EditEntityAction.Enabled;
 
   AddNewPropertyAction.Enabled := EditEntityAction.Enabled;
 
   LItem := ListView.Selected;
-  LEnabled := Assigned(LItem) and
+  LEnabled := EditEntityAction.Enabled and Assigned(LItem) and
     ((not (LColumnItem.Value is TTColumn)) or
     (not (TTColumn(LColumnItem.Value).DataType in [dtPrimaryKey, dtVersion])));
   EditPropertyAction.Enabled := LEnabled;
@@ -217,9 +221,11 @@ var
   LColumn: TTAbstractColumn;
 begin
   LColumn := SelectedColumn;
-  MovePropertyUpAction.Enabled := Assigned(LColumn) and
+  MovePropertyUpAction.Enabled :=
+    EditEntityAction.Enabled and Assigned(LColumn) and
     SelectedEntity.Columns.CanMoveUp(LColumn);
-  MovePropertyDownAction.Enabled := Assigned(LColumn) and
+  MovePropertyDownAction.Enabled :=
+    EditEntityAction.Enabled and Assigned(LColumn) and
     SelectedEntity.Columns.CanMoveDown(LColumn);
 end;
 

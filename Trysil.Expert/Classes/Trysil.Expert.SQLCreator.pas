@@ -44,6 +44,10 @@ type
   strict private
     FIndexes: TList<TTIndex>;
 
+    function HasIndex(
+      const ATableName: String; const AColumnName: String): Boolean;
+    procedure AddIndex(
+      const ATableName: String; const AColumnName: String);
     procedure AddCreateTable(
       const ASource: TTSourceWriter; const AEntity: TTEntity);
     procedure AddColumns(
@@ -303,15 +307,34 @@ begin
   result := Format('ADD %s %s %s', [AColumnName, AType, ANull]);
 end;
 
+function TTAbstractSQLCreator.HasIndex(
+  const ATableName: String; const AColumnName: String): Boolean;
+var
+  LIndex: TTIndex;
+begin
+  result := False;
+  for LIndex in FIndexes do
+    if SameText(LIndex.TableName, ATableName) and
+      SameText(LIndex.ColumnName, AColumnName) then
+      result := True;
+end;
+
+procedure TTAbstractSQLCreator.AddIndex(
+  const ATableName: String; const AColumnName: String);
+begin
+  if not HasIndex(ATableName, AColumnName) then
+    FIndexes.Add(TTIndex.Create(ATableName, AColumnName));
+end;
+
 procedure TTAbstractSQLCreator.CollectIndexes(const AEntity: TTEntity);
 var
   LColumn: TTAbstractColumn;
 begin
   for LColumn in AEntity.Columns.Columns do
     if LColumn is TTLazyListColumn then
-      FIndexes.Add(TTIndex.Create(
-        TTLazyListColumn(LColumn).TableName,
-        TTLazyListColumn(LColumn).ColumnName));
+      AddIndex(TTLazyListColumn(LColumn).TableName, LColumn.ColumnName)
+    else if LColumn is TTLazyColumn then
+      AddIndex(AEntity.TableName, LColumn.ColumnName);
 end;
 
 procedure TTAbstractSQLCreator.CreateIndex(

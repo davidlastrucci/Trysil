@@ -22,6 +22,7 @@ uses
   Trysil.Expert.Config,
   Trysil.Expert.SourceWriter,
   Trysil.Expert.Model,
+  Trysil.Expert.IOTA,
   Trysil.Expert.IOTA.ModuleCreator;
 
 type
@@ -36,6 +37,7 @@ type
     FFilterProperties: Boolean;
 
     function IsFilterColumn(const AColumn: TTAbstractColumn): Boolean;
+    function UsedUnitName(const AEntity: TTEntity): String;
     procedure AddUses(
       const ASource: TTSourceWriter;
       const AColumns: TEnumerable<TTAbstractColumn>;
@@ -103,6 +105,13 @@ begin
     (TTColumn(AColumn).DataType <> TTDataType.dtVersion);
 end;
 
+function TTModelCreator.UsedUnitName(const AEntity: TTEntity): String;
+begin
+  result := TTIOTA.TemplateUnitName(AEntity.Name);
+  if result.IsEmpty then
+    result := TTUtils.UnitName(FUnitNames, FProjectName, AEntity.Name);
+end;
+
 procedure TTModelCreator.CreateModels(
   const AAll: TTEntities; const ASelected: TList<TTEntity>);
 var
@@ -137,7 +146,7 @@ begin
   LUses := TList<String>.Create;
   try
     for LUse in AUses do
-      LUses.Add(TTUtils.UnitName(FUnitNames, FProjectName, LUse.Name));
+      LUses.Add(UsedUnitName(LUse));
 
     ASource.Append('uses');
     ASource.Append('  System.Classes,');

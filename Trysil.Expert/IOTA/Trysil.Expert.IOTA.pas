@@ -33,6 +33,8 @@ type
     class function IsActiveProject: Boolean;
 
     class function SearchModule(const AFileName: String): IOTAModuleInfo;
+    class function ContainsUnit(const AUnitName: String): Boolean;
+    class function TemplateUnitName(const AEntityName: String): String;
 
     class procedure OpenProject(const AFileName: String);
     class function ShowSourceEditor(const AFileName: String): IOTASourceEditor;
@@ -97,6 +99,34 @@ begin
       end;
     end;
   end;
+end;
+
+class function TTIOTA.ContainsUnit(const AUnitName: String): Boolean;
+var
+  LProject: IOTAProject;
+  LIndex: Integer;
+begin
+  result := False;
+  LProject := ActiveProject;
+  if Assigned(LProject) then
+  begin
+    LIndex := 0;
+    while (not result) and (LIndex < LProject.GetModuleCount) do
+    begin
+      result := String.Compare(
+        AUnitName,
+        TPath.GetFileNameWithoutExtension(LProject.GetModule(LIndex).FileName),
+        True) = 0;
+      Inc(LIndex);
+    end;
+  end;
+end;
+
+class function TTIOTA.TemplateUnitName(const AEntityName: String): String;
+begin
+  result := Format('TApiRest.Model.%s', [AEntityName]);
+  if not ContainsUnit(result) then
+    result := String.Empty;
 end;
 
 class procedure TTIOTA.OpenProject(const AFileName: String);
