@@ -82,6 +82,17 @@ type
     procedure TTEAboutActionExecute(Sender: TObject);
   strict private
     const JSonFolder: String = '__trysil.model';
+    const MenuIcons: array [0..6] of TTIcon = (
+      TTIcon.Design,
+      TTIcon.DDL,
+      TTIcon.Model,
+      TTIcon.Skills,
+      TTIcon.Api,
+      TTIcon.Settings,
+      TTIcon.About);
+{$IF CompilerVersion < 35}
+    const MenuImagesSize: Integer = 16;
+{$ENDIF}
   strict private
     FTrysilMenuItem: TMenuItem;
 {$IF CompilerVersion < 35}
@@ -131,20 +142,6 @@ implementation
 {%CLASSGROUP 'Vcl.Controls.TControl'}
 
 {$R *.dfm}
-
-const
-  MenuIcons: array [0..6] of TTIcon = (
-    TTIcon.Design,
-    TTIcon.DDL,
-    TTIcon.Model,
-    TTIcon.Skills,
-    TTIcon.Api,
-    TTIcon.Settings,
-    TTIcon.About);
-
-{$IF CompilerVersion < 35}
-  MenuImagesSize: Integer = 16;
-{$ENDIF}
 
 { TTActionsMenuDatamodule }
 

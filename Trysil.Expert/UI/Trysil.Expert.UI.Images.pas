@@ -69,6 +69,29 @@ type
   strict private
     const ItemImagesSize: Integer = 22;
     const ListSuffix: String = 'LIST';
+    const IconNames: array [TTIcon] of String = (
+      'DESIGN',
+      'DDL',
+      'MODEL',
+      'SKILLS',
+      'API',
+      'SETTINGS',
+      'ABOUT',
+      'ADD',
+      'EDIT',
+      'DELETE',
+      'UP',
+      'DOWN',
+      'INDEXES',
+      'ENTITY',
+      'PROPERTY',
+      'TOOL');
+    const IconSizes: array [0..4] of Integer = (16, 20, 24, 32, 48);
+    const ListIconSizes: array [0..2] of Integer = (22, 33, 44);
+    const ListIcons: array [0..2] of TTIcon = (
+      TTIcon.Entity,
+      TTIcon.Column,
+      TTIcon.Tool);
   strict private
     FCollection: TImageCollection;
 
@@ -108,34 +131,6 @@ implementation
 {%CLASSGROUP 'Vcl.Controls.TControl'}
 
 {$R *.dfm}
-
-const
-  IconNames: array [TTIcon] of String = (
-    'DESIGN',
-    'DDL',
-    'MODEL',
-    'SKILLS',
-    'API',
-    'SETTINGS',
-    'ABOUT',
-    'ADD',
-    'EDIT',
-    'DELETE',
-    'UP',
-    'DOWN',
-    'INDEXES',
-    'ENTITY',
-    'PROPERTY',
-    'TOOL');
-
-  IconSizes: array [0..4] of Integer = (16, 20, 24, 32, 48);
-
-  ListIconSizes: array [0..2] of Integer = (22, 33, 44);
-
-  ListIcons: array [0..2] of TTIcon = (
-    TTIcon.Entity,
-    TTIcon.Column,
-    TTIcon.Tool);
 
 { TTImagesDataModule }
 
