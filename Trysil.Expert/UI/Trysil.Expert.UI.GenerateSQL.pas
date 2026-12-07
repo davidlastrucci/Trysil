@@ -260,7 +260,7 @@ begin
     ReadSchema(AParameters, AEntities, LSchema);
     LCreator := TTSQLUpdateCreator.Create(DatabaseType, LSchema);
     try
-      LCreator.AlignEntities(AEntities);
+      LCreator.AlignEntities(AEntities, FEntities.Entities);
       result := LCreator.ToString;
     finally
       LCreator.Free;

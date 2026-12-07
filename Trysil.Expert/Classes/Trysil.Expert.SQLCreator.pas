@@ -32,6 +32,7 @@ type
     FName: String;
     FColumnNames: TArray<String>;
     FUnique: Boolean;
+    FDeclared: Boolean;
 
     function GetColumnName: String;
   public
@@ -40,7 +41,8 @@ type
     constructor Create(
       const ATableName: String;
       const AName: String;
-      const AColumnNames: TArray<String>); overload;
+      const AColumnNames: TArray<String>;
+      const AUnique: Boolean); overload;
 
     function ColumnList: String;
 
@@ -49,6 +51,7 @@ type
     property ColumnName: String read GetColumnName;
     property ColumnNames: TArray<String> read FColumnNames;
     property Unique: Boolean read FUnique;
+    property Declared: Boolean read FDeclared;
   end;
 
 { TTAbstractSQLCreator }
@@ -61,9 +64,9 @@ type
       const ATableName: String; const AColumnName: String): Boolean;
     procedure AddIndex(
       const ATableName: String; const AColumnName: String);
-    procedure AddUniqueIndexes(const AEntity: TTEntity);
-    function UniqueIndexColumns(
-      const AIndex: TTUniqueIndex): TArray<String>;
+    procedure AddDeclaredIndexes(const AEntity: TTEntity);
+    function IndexColumns(
+      const AIndex: TTEntityIndex): TArray<String>;
     procedure AddCreateTable(
       const ASource: TTSourceWriter; const AEntity: TTEntity);
     procedure AddColumns(
@@ -282,17 +285,20 @@ begin
   FName := Format('IDX_%s_%s', [ATableName, AColumnName]);
   FColumnNames := [AColumnName];
   FUnique := False;
+  FDeclared := False;
 end;
 
 constructor TTIndex.Create(
   const ATableName: String;
   const AName: String;
-  const AColumnNames: TArray<String>);
+  const AColumnNames: TArray<String>;
+  const AUnique: Boolean);
 begin
   FTableName := ATableName;
   FName := AName;
   FColumnNames := AColumnNames;
-  FUnique := True;
+  FUnique := AUnique;
+  FDeclared := True;
 end;
 
 function TTIndex.GetColumnName: String;
@@ -366,7 +372,7 @@ var
 begin
   result := False;
   for LIndex in FIndexes do
-    if (not LIndex.Unique) and
+    if (not LIndex.Declared) and
       SameText(LIndex.TableName, ATableName) and
       SameText(LIndex.ColumnName, AColumnName) then
       result := True;
@@ -388,24 +394,25 @@ begin
       AddIndex(TTLazyListColumn(LColumn).TableName, LColumn.ColumnName)
     else if LColumn is TTLazyColumn then
       AddIndex(AEntity.TableName, LColumn.ColumnName);
-  AddUniqueIndexes(AEntity);
+  AddDeclaredIndexes(AEntity);
 end;
 
-procedure TTAbstractSQLCreator.AddUniqueIndexes(const AEntity: TTEntity);
+procedure TTAbstractSQLCreator.AddDeclaredIndexes(const AEntity: TTEntity);
 var
-  LIndex: TTUniqueIndex;
+  LIndex: TTEntityIndex;
 begin
-  for LIndex in AEntity.UniqueIndexes.Indexes do
+  for LIndex in AEntity.Indexes.Indexes do
     if LIndex.Columns.Count > 0 then
       FIndexes.Add(
         TTIndex.Create(
           AEntity.TableName,
           LIndex.IndexName(AEntity.TableName),
-          UniqueIndexColumns(LIndex)));
+          IndexColumns(LIndex),
+          LIndex.Unique));
 end;
 
-function TTAbstractSQLCreator.UniqueIndexColumns(
-  const AIndex: TTUniqueIndex): TArray<String>;
+function TTAbstractSQLCreator.IndexColumns(
+  const AIndex: TTEntityIndex): TArray<String>;
 var
   LColumn: TTAbstractColumn;
 begin
@@ -420,9 +427,9 @@ var
   LIndex: TTIndex;
 begin
   result := String.Empty;
-  if not AIndex.Unique then
+  if not AIndex.Declared then
     for LIndex in FIndexes do
-      if LIndex.Unique and
+      if LIndex.Declared and
         SameText(LIndex.TableName, AIndex.TableName) and
         SameText(LIndex.ColumnName, AIndex.ColumnName) then
         result := LIndex.Name;

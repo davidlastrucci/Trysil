@@ -51,6 +51,7 @@ type
     ColumnsToolBarPanel: TPanel;
     MoveColumnUpButton: TButton;
     MoveColumnDownButton: TButton;
+    UniqueCheckBox: TCheckBox;
     ColumnsCheckListBox: TCheckListBox;
     SaveButton: TButton;
     CancelButton: TButton;
@@ -67,35 +68,39 @@ type
     procedure ColumnsCheckListBoxClickCheck(Sender: TObject);
     procedure MoveColumnUpButtonClick(Sender: TObject);
     procedure MoveColumnDownButtonClick(Sender: TObject);
+    procedure UniqueCheckBoxClick(Sender: TObject);
     procedure SaveButtonClick(Sender: TObject);
   strict private
     FEntities: TTEntities;
     FEntity: TTEntity;
-    FIndexes: TObjectList<TTUniqueIndex>;
+    FIndexes: TObjectList<TTEntityIndex>;
     FAutomaticIndexes: TList<TTIndex>;
     FValidator: TTValidator;
 
     procedure CopyIndexes;
-    procedure CopyIndex(const ASource: TTUniqueIndex);
+    procedure CopyIndex(const ASource: TTEntityIndex);
     procedure CollectAutomaticIndexes;
-    function IsEligible(const AColumn: TTAbstractColumn): Boolean;
+    function IsEligible(
+      const AColumn: TTAbstractColumn; const AUnique: Boolean): Boolean;
     function IsCovered(const AIndex: TTIndex): Boolean;
     procedure DrawCovered(const ACanvas: TCanvas; const AItem: TListItem);
-    function SelectedIndex: TTUniqueIndex;
+    function SelectedIndex: TTEntityIndex;
     function SelectedColumn: TTAbstractColumn;
     procedure ShowIndexes;
-    procedure ShowUniqueIndexes;
+    procedure ShowDeclaredIndexes;
     procedure ShowAutomaticIndexes;
-    procedure SelectIndex(const AIndex: TTUniqueIndex);
+    procedure SelectIndex(const AIndex: TTEntityIndex);
     procedure ShowColumns;
-    procedure AddIndexColumns(const AIndex: TTUniqueIndex);
-    procedure AddOtherColumns(const AIndex: TTUniqueIndex);
+    procedure AddIndexColumns(const AIndex: TTEntityIndex);
+    procedure AddOtherColumns(const AIndex: TTEntityIndex);
     procedure AddAutomaticColumns;
     function PropertyName(const AColumnName: String): String;
     procedure SelectColumn(const AColumn: TTAbstractColumn);
     procedure RefreshSelectedIndex(const AColumn: TTAbstractColumn);
     procedure UpdateButtons;
     procedure CheckIndexes;
+    procedure CheckNames;
+    procedure CheckRequired(const AIndex: TTEntityIndex);
     procedure ClearEntityIndexes;
     procedure IndexesToEntity;
   strict protected
@@ -123,7 +128,7 @@ begin
   inherited Create(nil);
   FEntities := AEntities;
   FEntity := AEntity;
-  FIndexes := TObjectList<TTUniqueIndex>.Create(True);
+  FIndexes := TObjectList<TTEntityIndex>.Create(True);
   FAutomaticIndexes := TList<TTIndex>.Create;
   FValidator := TTValidator.Create;
 end;
@@ -148,19 +153,20 @@ end;
 
 procedure TTDesignIndexesForm.CopyIndexes;
 var
-  LSource: TTUniqueIndex;
+  LSource: TTEntityIndex;
 begin
-  for LSource in FEntity.UniqueIndexes.Indexes do
+  for LSource in FEntity.Indexes.Indexes do
     CopyIndex(LSource);
 end;
 
-procedure TTDesignIndexesForm.CopyIndex(const ASource: TTUniqueIndex);
+procedure TTDesignIndexesForm.CopyIndex(const ASource: TTEntityIndex);
 var
-  LIndex: TTUniqueIndex;
+  LIndex: TTEntityIndex;
 begin
-  LIndex := TTUniqueIndex.Create(FEntity);
+  LIndex := TTEntityIndex.Create(FEntity);
   try
     LIndex.Columns.AddRange(ASource.Columns);
+    LIndex.Unique := ASource.Unique;
     FIndexes.Add(LIndex);
   except
     LIndex.Free;
@@ -180,7 +186,7 @@ begin
       if LEntity.EntityStatus <> TTEntityStatus.esDeleted then
         LCreator.CollectIndexes(LEntity);
     for LIndex in LCreator.Indexes do
-      if (not LIndex.Unique) and
+      if (not LIndex.Declared) and
         SameText(LIndex.TableName, FEntity.TableName) then
         FAutomaticIndexes.Add(LIndex);
   finally
@@ -189,19 +195,19 @@ begin
 end;
 
 function TTDesignIndexesForm.IsEligible(
-  const AColumn: TTAbstractColumn): Boolean;
+  const AColumn: TTAbstractColumn; const AUnique: Boolean): Boolean;
 begin
   if AColumn is TTColumn then
     result := not (TTColumn(AColumn).DataType in [
       dtPrimaryKey, dtVersion, dtMemo, dtBlob])
   else
     result := AColumn is TTLazyColumn;
-  result := result and AColumn.Required;
+  result := result and (AColumn.Required or not AUnique);
 end;
 
 function TTDesignIndexesForm.IsCovered(const AIndex: TTIndex): Boolean;
 var
-  LIndex: TTUniqueIndex;
+  LIndex: TTEntityIndex;
 begin
   result := False;
   for LIndex in FIndexes do
@@ -210,14 +216,14 @@ begin
       result := True;
 end;
 
-function TTDesignIndexesForm.SelectedIndex: TTUniqueIndex;
+function TTDesignIndexesForm.SelectedIndex: TTEntityIndex;
 var
   LItem: TListItem;
 begin
   result := nil;
   LItem := IndexesListView.Selected;
   if Assigned(LItem) then
-    result := TTUniqueIndex(LItem.Data);
+    result := TTEntityIndex(LItem.Data);
 end;
 
 function TTDesignIndexesForm.SelectedColumn: TTAbstractColumn;
@@ -235,16 +241,16 @@ begin
   IndexesListView.Items.BeginUpdate;
   try
     IndexesListView.Items.Clear;
-    ShowUniqueIndexes;
+    ShowDeclaredIndexes;
     ShowAutomaticIndexes;
   finally
     IndexesListView.Items.EndUpdate;
   end;
 end;
 
-procedure TTDesignIndexesForm.ShowUniqueIndexes;
+procedure TTDesignIndexesForm.ShowDeclaredIndexes;
 var
-  LIndex: TTUniqueIndex;
+  LIndex: TTEntityIndex;
   LItem: TListItem;
 begin
   for LIndex in FIndexes do
@@ -268,7 +274,7 @@ begin
   end;
 end;
 
-procedure TTDesignIndexesForm.SelectIndex(const AIndex: TTUniqueIndex);
+procedure TTDesignIndexesForm.SelectIndex(const AIndex: TTEntityIndex);
 var
   LItem: TListItem;
 begin
@@ -283,7 +289,7 @@ end;
 
 procedure TTDesignIndexesForm.ShowColumns;
 var
-  LIndex: TTUniqueIndex;
+  LIndex: TTEntityIndex;
 begin
   LIndex := SelectedIndex;
   ColumnsCheckListBox.Items.BeginUpdate;
@@ -300,9 +306,10 @@ begin
     ColumnsCheckListBox.Items.EndUpdate;
   end;
   ColumnsCheckListBox.Enabled := Assigned(LIndex);
+  UniqueCheckBox.Checked := Assigned(LIndex) and LIndex.Unique;
 end;
 
-procedure TTDesignIndexesForm.AddIndexColumns(const AIndex: TTUniqueIndex);
+procedure TTDesignIndexesForm.AddIndexColumns(const AIndex: TTEntityIndex);
 var
   LColumn: TTAbstractColumn;
   LPosition: Integer;
@@ -314,12 +321,13 @@ begin
   end;
 end;
 
-procedure TTDesignIndexesForm.AddOtherColumns(const AIndex: TTUniqueIndex);
+procedure TTDesignIndexesForm.AddOtherColumns(const AIndex: TTEntityIndex);
 var
   LColumn: TTAbstractColumn;
 begin
   for LColumn in FEntity.Columns.Columns do
-    if IsEligible(LColumn) and (not AIndex.Contains(LColumn)) then
+    if IsEligible(LColumn, AIndex.Unique) and
+      (not AIndex.Contains(LColumn)) then
       ColumnsCheckListBox.Items.AddObject(LColumn.Name, LColumn);
 end;
 
@@ -359,7 +367,7 @@ end;
 procedure TTDesignIndexesForm.RefreshSelectedIndex(
   const AColumn: TTAbstractColumn);
 var
-  LIndex: TTUniqueIndex;
+  LIndex: TTEntityIndex;
 begin
   LIndex := SelectedIndex;
   if Assigned(LIndex) then
@@ -372,12 +380,13 @@ end;
 
 procedure TTDesignIndexesForm.UpdateButtons;
 var
-  LIndex: TTUniqueIndex;
+  LIndex: TTEntityIndex;
   LColumn: TTAbstractColumn;
 begin
   LIndex := SelectedIndex;
   LColumn := SelectedColumn;
   DeleteIndexButton.Enabled := Assigned(LIndex);
+  UniqueCheckBox.Enabled := Assigned(LIndex);
   MoveColumnUpButton.Enabled :=
     Assigned(LIndex) and Assigned(LColumn) and LIndex.CanMoveUp(LColumn);
   MoveColumnDownButton.Enabled :=
@@ -386,9 +395,9 @@ end;
 
 procedure TTDesignIndexesForm.AddIndexButtonClick(Sender: TObject);
 var
-  LIndex: TTUniqueIndex;
+  LIndex: TTEntityIndex;
 begin
-  LIndex := TTUniqueIndex.Create(FEntity);
+  LIndex := TTEntityIndex.Create(FEntity);
   try
     FIndexes.Add(LIndex);
   except
@@ -401,7 +410,7 @@ end;
 
 procedure TTDesignIndexesForm.DeleteIndexButtonClick(Sender: TObject);
 var
-  LIndex: TTUniqueIndex;
+  LIndex: TTEntityIndex;
 begin
   LIndex := SelectedIndex;
   if Assigned(LIndex) then
@@ -466,7 +475,7 @@ end;
 
 procedure TTDesignIndexesForm.ColumnsCheckListBoxClickCheck(Sender: TObject);
 var
-  LIndex: TTUniqueIndex;
+  LIndex: TTEntityIndex;
   LColumn: TTAbstractColumn;
 begin
   LIndex := SelectedIndex;
@@ -483,7 +492,7 @@ end;
 
 procedure TTDesignIndexesForm.MoveColumnUpButtonClick(Sender: TObject);
 var
-  LIndex: TTUniqueIndex;
+  LIndex: TTEntityIndex;
   LColumn: TTAbstractColumn;
 begin
   LIndex := SelectedIndex;
@@ -497,7 +506,7 @@ end;
 
 procedure TTDesignIndexesForm.MoveColumnDownButtonClick(Sender: TObject);
 var
-  LIndex: TTUniqueIndex;
+  LIndex: TTEntityIndex;
   LColumn: TTAbstractColumn;
 begin
   LIndex := SelectedIndex;
@@ -509,10 +518,43 @@ begin
   end;
 end;
 
+procedure TTDesignIndexesForm.UniqueCheckBoxClick(Sender: TObject);
+var
+  LIndex: TTEntityIndex;
+begin
+  LIndex := SelectedIndex;
+  if Assigned(LIndex) and (LIndex.Unique <> UniqueCheckBox.Checked) then
+  begin
+    LIndex.Unique := UniqueCheckBox.Checked;
+    RefreshSelectedIndex(SelectedColumn);
+  end;
+end;
+
 procedure TTDesignIndexesForm.CheckIndexes;
 var
+  LIndex: TTEntityIndex;
+begin
+  CheckNames;
+  for LIndex in FIndexes do
+    if LIndex.Unique then
+      CheckRequired(LIndex);
+end;
+
+procedure TTDesignIndexesForm.CheckRequired(const AIndex: TTEntityIndex);
+var
+  LColumn: TTAbstractColumn;
+begin
+  for LColumn in AIndex.Columns do
+    FValidator.Check(
+      not LColumn.Required,
+      Format(SNullableInUniqueIndex, [
+        AIndex.IndexName(FEntity.TableName), LColumn.Name]));
+end;
+
+procedure TTDesignIndexesForm.CheckNames;
+var
   LNames: TStringList;
-  LIndex: TTUniqueIndex;
+  LIndex: TTEntityIndex;
   LName: String;
 begin
   LNames := TStringList.Create;
@@ -523,7 +565,7 @@ begin
         LName := LIndex.IndexName(FEntity.TableName);
         FValidator.Check(
           LNames.IndexOf(LName) >= 0,
-          Format(SDuplicateUniqueIndex, [LName]));
+          Format(SDuplicateIndex, [LName]));
         LNames.Add(LName);
       end;
   finally
@@ -533,24 +575,25 @@ end;
 
 procedure TTDesignIndexesForm.ClearEntityIndexes;
 var
-  LIndexes: TTUniqueIndexes;
+  LIndexes: TTEntityIndexes;
 begin
-  LIndexes := FEntity.UniqueIndexes;
+  LIndexes := FEntity.Indexes;
   while LIndexes.Indexes.Count > 0 do
     LIndexes.DeleteIndex(LIndexes.Indexes[0]);
 end;
 
 procedure TTDesignIndexesForm.IndexesToEntity;
 var
-  LSource: TTUniqueIndex;
-  LIndex: TTUniqueIndex;
+  LSource: TTEntityIndex;
+  LIndex: TTEntityIndex;
   LColumn: TTAbstractColumn;
 begin
   ClearEntityIndexes;
   for LSource in FIndexes do
     if LSource.Columns.Count > 0 then
     begin
-      LIndex := FEntity.UniqueIndexes.AddIndex;
+      LIndex := FEntity.Indexes.AddIndex;
+      LIndex.Unique := LSource.Unique;
       for LColumn in LSource.Columns do
         LIndex.AddColumn(LColumn);
     end;

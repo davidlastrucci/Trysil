@@ -173,16 +173,18 @@ type
     property Columns: TList<TTAbstractColumn> read GetColumns;
   end;
 
-{ TTUniqueIndex }
+{ TTEntityIndex }
 
-  TTUniqueIndex = class
+  TTEntityIndex = class
   strict private
     FEntity: ITEntity;
 
     FColumns: TList<TTAbstractColumn>;
+    FUnique: Boolean;
 
     procedure NotifyChanged;
     function GetColumns: TList<TTAbstractColumn>;
+    procedure SetUnique(const AValue: Boolean);
     function CanExchange(
       const AIndex: Integer; const AOther: Integer): Boolean;
     procedure Exchange(const AIndex: Integer; const AOther: Integer);
@@ -203,30 +205,33 @@ type
     procedure ToJSon(const AJSon: TJSonObject);
 
     property Columns: TList<TTAbstractColumn> read GetColumns;
+    property Unique: Boolean read FUnique write SetUnique;
   end;
 
-{ TTUniqueIndexes }
+{ TTEntityIndexes }
 
-  TTUniqueIndexes = class
+  TTEntityIndexes = class
   strict private
     FEntity: ITEntity;
 
-    FIndexes: TObjectList<TTUniqueIndex>;
+    FIndexes: TObjectList<TTEntityIndex>;
 
     procedure NotifyChanged;
-    function GetIndexes: TList<TTUniqueIndex>;
+    function GetIndexes: TList<TTEntityIndex>;
   public
     constructor Create(const AEntity: ITEntity);
     destructor Destroy; override;
 
-    function AddIndex: TTUniqueIndex;
-    procedure DeleteIndex(const AIndex: TTUniqueIndex);
-    function FindIndexUsing(const AColumn: TTAbstractColumn): TTUniqueIndex;
+    function AddIndex: TTEntityIndex;
+    procedure DeleteIndex(const AIndex: TTEntityIndex);
+    function FindIndexUsing(const AColumn: TTAbstractColumn): TTEntityIndex;
+    function FindUniqueIndexUsing(
+      const AColumn: TTAbstractColumn): TTEntityIndex;
 
     procedure FromJSon(const AJSon: TJSonArray; const AColumns: TTColumns);
     procedure ToJSon(const AJSon: TJSonArray);
 
-    property Indexes: TList<TTUniqueIndex> read GetIndexes;
+    property Indexes: TList<TTEntityIndex> read GetIndexes;
   end;
 
 { TTEntityStatus }
@@ -260,12 +265,12 @@ type
     FTableName: String;
     FSequenceName: String;
     FColumns: TTColumns;
-    FUniqueIndexes: TTUniqueIndexes;
+    FIndexes: TTEntityIndexes;
 
     procedure FromJSon(const AJSon: TJSonValue);
     procedure ToJSon(const AJSon: TJSonObject);
     procedure ColumnsToJSon(const AJSon: TJSonObject);
-    procedure UniqueIndexesToJSon(const AJSon: TJSonObject);
+    procedure IndexesToJSon(const AJSon: TJSonObject);
 
     function GetNewID: String;
     procedure SetName(const AValue: String);
@@ -291,7 +296,7 @@ type
     property TableName: String read FTableName write SetTableName;
     property SequenceName: String read FSequenceName write SetSequenceName;
     property Columns: TTColumns read FColumns;
-    property UniqueIndexes: TTUniqueIndexes read FUniqueIndexes;
+    property Indexes: TTEntityIndexes read FIndexes;
   end;
 
 { TTRelation }
@@ -736,46 +741,58 @@ begin
   end;
 end;
 
-{ TTUniqueIndex }
+{ TTEntityIndex }
 
-constructor TTUniqueIndex.Create(const AEntity: ITEntity);
+constructor TTEntityIndex.Create(const AEntity: ITEntity);
 begin
   inherited Create;
   FEntity := AEntity;
   FColumns := TList<TTAbstractColumn>.Create;
+  FUnique := False;
 end;
 
-destructor TTUniqueIndex.Destroy;
+destructor TTEntityIndex.Destroy;
 begin
   FColumns.Free;
   inherited Destroy;
 end;
 
-procedure TTUniqueIndex.NotifyChanged;
+procedure TTEntityIndex.NotifyChanged;
 begin
   FEntity.MarkAsModified;
 end;
 
-function TTUniqueIndex.GetColumns: TList<TTAbstractColumn>;
+function TTEntityIndex.GetColumns: TList<TTAbstractColumn>;
 begin
   result := FColumns;
 end;
 
-function TTUniqueIndex.IndexName(const ATableName: String): String;
+procedure TTEntityIndex.SetUnique(const AValue: Boolean);
+begin
+  if FUnique <> AValue then
+  begin
+    FUnique := AValue;
+    NotifyChanged;
+  end;
+end;
+
+function TTEntityIndex.IndexName(const ATableName: String): String;
+const
+  Prefixes: array [Boolean] of String = ('IDX', 'UIDX');
 var
   LColumn: TTAbstractColumn;
 begin
-  result := Format('UIDX_%s', [ATableName]);
+  result := Format('%s_%s', [Prefixes[FUnique], ATableName]);
   for LColumn in FColumns do
     result := Format('%s_%s', [result, LColumn.ColumnName]);
 end;
 
-function TTUniqueIndex.Contains(const AColumn: TTAbstractColumn): Boolean;
+function TTEntityIndex.Contains(const AColumn: TTAbstractColumn): Boolean;
 begin
   result := FColumns.Contains(AColumn);
 end;
 
-procedure TTUniqueIndex.AddColumn(const AColumn: TTAbstractColumn);
+procedure TTEntityIndex.AddColumn(const AColumn: TTAbstractColumn);
 begin
   if not FColumns.Contains(AColumn) then
   begin
@@ -784,19 +801,19 @@ begin
   end;
 end;
 
-procedure TTUniqueIndex.RemoveColumn(const AColumn: TTAbstractColumn);
+procedure TTEntityIndex.RemoveColumn(const AColumn: TTAbstractColumn);
 begin
   if FColumns.Remove(AColumn) >= 0 then
     NotifyChanged;
 end;
 
-function TTUniqueIndex.CanExchange(
+function TTEntityIndex.CanExchange(
   const AIndex: Integer; const AOther: Integer): Boolean;
 begin
   result := (AIndex >= 0) and (AOther >= 0) and (AOther < FColumns.Count);
 end;
 
-procedure TTUniqueIndex.Exchange(const AIndex: Integer; const AOther: Integer);
+procedure TTEntityIndex.Exchange(const AIndex: Integer; const AOther: Integer);
 begin
   if CanExchange(AIndex, AOther) then
   begin
@@ -805,7 +822,7 @@ begin
   end;
 end;
 
-function TTUniqueIndex.CanMoveUp(const AColumn: TTAbstractColumn): Boolean;
+function TTEntityIndex.CanMoveUp(const AColumn: TTAbstractColumn): Boolean;
 var
   LIndex: Integer;
 begin
@@ -813,7 +830,7 @@ begin
   result := CanExchange(LIndex, LIndex - 1);
 end;
 
-function TTUniqueIndex.CanMoveDown(const AColumn: TTAbstractColumn): Boolean;
+function TTEntityIndex.CanMoveDown(const AColumn: TTAbstractColumn): Boolean;
 var
   LIndex: Integer;
 begin
@@ -821,7 +838,7 @@ begin
   result := CanExchange(LIndex, LIndex + 1);
 end;
 
-procedure TTUniqueIndex.MoveUp(const AColumn: TTAbstractColumn);
+procedure TTEntityIndex.MoveUp(const AColumn: TTAbstractColumn);
 var
   LIndex: Integer;
 begin
@@ -829,7 +846,7 @@ begin
   Exchange(LIndex, LIndex - 1);
 end;
 
-procedure TTUniqueIndex.MoveDown(const AColumn: TTAbstractColumn);
+procedure TTEntityIndex.MoveDown(const AColumn: TTAbstractColumn);
 var
   LIndex: Integer;
 begin
@@ -837,12 +854,13 @@ begin
   Exchange(LIndex, LIndex + 1);
 end;
 
-procedure TTUniqueIndex.FromJSon(
+procedure TTEntityIndex.FromJSon(
   const AJSon: TJSonValue; const AColumns: TTColumns);
 var
   LValue: TJSonValue;
   LColumn: TTAbstractColumn;
 begin
+  FUnique := AJSon.GetValue<Boolean>('unique', False);
   for LValue in AJSon.GetValue<TJSonArray>('columns') do
   begin
     LColumn := AColumns.FindColumn(LValue.Value);
@@ -853,7 +871,7 @@ begin
   end;
 end;
 
-procedure TTUniqueIndex.ToJSon(const AJSon: TJSonObject);
+procedure TTEntityIndex.ToJSon(const AJSon: TJSonObject);
 var
   LArray: TJSonArray;
   LColumn: TTAbstractColumn;
@@ -867,36 +885,38 @@ begin
     LArray.Free;
     raise;
   end;
+  if FUnique then
+    AJSon.AddPair('unique', TJSonBool.Create(FUnique));
 end;
 
-{ TTUniqueIndexes }
+{ TTEntityIndexes }
 
-constructor TTUniqueIndexes.Create(const AEntity: ITEntity);
+constructor TTEntityIndexes.Create(const AEntity: ITEntity);
 begin
   inherited Create;
   FEntity := AEntity;
-  FIndexes := TObjectList<TTUniqueIndex>.Create(True);
+  FIndexes := TObjectList<TTEntityIndex>.Create(True);
 end;
 
-destructor TTUniqueIndexes.Destroy;
+destructor TTEntityIndexes.Destroy;
 begin
   FIndexes.Free;
   inherited Destroy;
 end;
 
-procedure TTUniqueIndexes.NotifyChanged;
+procedure TTEntityIndexes.NotifyChanged;
 begin
   FEntity.MarkAsModified;
 end;
 
-function TTUniqueIndexes.GetIndexes: TList<TTUniqueIndex>;
+function TTEntityIndexes.GetIndexes: TList<TTEntityIndex>;
 begin
   result := FIndexes;
 end;
 
-function TTUniqueIndexes.AddIndex: TTUniqueIndex;
+function TTEntityIndexes.AddIndex: TTEntityIndex;
 begin
-  result := TTUniqueIndex.Create(FEntity);
+  result := TTEntityIndex.Create(FEntity);
   try
     FIndexes.Add(result);
   except
@@ -906,16 +926,16 @@ begin
   NotifyChanged;
 end;
 
-procedure TTUniqueIndexes.DeleteIndex(const AIndex: TTUniqueIndex);
+procedure TTEntityIndexes.DeleteIndex(const AIndex: TTEntityIndex);
 begin
   FIndexes.Remove(AIndex);
   NotifyChanged;
 end;
 
-function TTUniqueIndexes.FindIndexUsing(
-  const AColumn: TTAbstractColumn): TTUniqueIndex;
+function TTEntityIndexes.FindIndexUsing(
+  const AColumn: TTAbstractColumn): TTEntityIndex;
 var
-  LIndex: TTUniqueIndex;
+  LIndex: TTEntityIndex;
 begin
   result := nil;
   for LIndex in FIndexes do
@@ -923,15 +943,27 @@ begin
       result := LIndex;
 end;
 
-procedure TTUniqueIndexes.FromJSon(
+function TTEntityIndexes.FindUniqueIndexUsing(
+  const AColumn: TTAbstractColumn): TTEntityIndex;
+var
+  LIndex: TTEntityIndex;
+begin
+  result := nil;
+  for LIndex in FIndexes do
+    if (not Assigned(result)) and LIndex.Unique and
+      LIndex.Contains(AColumn) then
+      result := LIndex;
+end;
+
+procedure TTEntityIndexes.FromJSon(
   const AJSon: TJSonArray; const AColumns: TTColumns);
 var
   LValue: TJSonValue;
-  LIndex: TTUniqueIndex;
+  LIndex: TTEntityIndex;
 begin
   for LValue in AJSon do
   begin
-    LIndex := TTUniqueIndex.Create(FEntity);
+    LIndex := TTEntityIndex.Create(FEntity);
     try
       LIndex.FromJSon(LValue, AColumns);
       FIndexes.Add(LIndex);
@@ -942,9 +974,9 @@ begin
   end;
 end;
 
-procedure TTUniqueIndexes.ToJSon(const AJSon: TJSonArray);
+procedure TTEntityIndexes.ToJSon(const AJSon: TJSonArray);
 var
-  LIndex: TTUniqueIndex;
+  LIndex: TTEntityIndex;
   LObject: TJSonObject;
 begin
   for LIndex in FIndexes do
@@ -992,12 +1024,12 @@ begin
   FID := GetNewID;
   FEntityStatus := TTEntityStatus.esUnmodified;
   FColumns := TTColumns.Create(AEntities, Self);
-  FUniqueIndexes := TTUniqueIndexes.Create(Self);
+  FIndexes := TTEntityIndexes.Create(Self);
 end;
 
 destructor TTEntity.Destroy;
 begin
-  FUniqueIndexes.Free;
+  FIndexes.Free;
   FColumns.Free;
   inherited Destroy;
 end;
@@ -1087,9 +1119,9 @@ begin
   FTableName := AJSon.GetValue<String>('tableName', String.Empty);
   FSequenceName := AJSon.GetValue<String>('sequenceName', String.Empty);
   FColumns.FromJSon(AJSon.GetValue<TJSonArray>('columns', nil));
-  LIndexes := AJSon.GetValue<TJSonArray>('uniqueIndexes', nil);
+  LIndexes := AJSon.GetValue<TJSonArray>('indexes', nil);
   if Assigned(LIndexes) then
-    FUniqueIndexes.FromJSon(LIndexes, FColumns);
+    FIndexes.FromJSon(LIndexes, FColumns);
 end;
 
 procedure TTEntity.ToJSon(const AJSon: TJSonObject);
@@ -1099,7 +1131,7 @@ begin
   AJSon.AddPair('tableName', FTableName);
   AJSon.AddPair('sequenceName', FSequenceName);
   ColumnsToJSon(AJSon);
-  UniqueIndexesToJSon(AJSon);
+  IndexesToJSon(AJSon);
 end;
 
 procedure TTEntity.ColumnsToJSon(const AJSon: TJSonObject);
@@ -1116,16 +1148,16 @@ begin
   end;
 end;
 
-procedure TTEntity.UniqueIndexesToJSon(const AJSon: TJSonObject);
+procedure TTEntity.IndexesToJSon(const AJSon: TJSonObject);
 var
   LArray: TJSonArray;
 begin
-  if FUniqueIndexes.Indexes.Count > 0 then
+  if FIndexes.Indexes.Count > 0 then
   begin
     LArray := TJSonArray.Create;
     try
-      FUniqueIndexes.ToJSon(LArray);
-      AJSon.AddPair('uniqueIndexes', LArray);
+      FIndexes.ToJSon(LArray);
+      AJSon.AddPair('indexes', LArray);
     except
       LArray.Free;
       raise;

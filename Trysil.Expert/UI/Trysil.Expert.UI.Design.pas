@@ -523,13 +523,13 @@ end;
 function TTDesignForm.CanDeleteColumn(
   const AEntity: TTEntity; const AColumn: TTAbstractColumn): Boolean;
 var
-  LIndex: TTUniqueIndex;
+  LIndex: TTEntityIndex;
 begin
-  LIndex := AEntity.UniqueIndexes.FindIndexUsing(AColumn);
+  LIndex := AEntity.Indexes.FindIndexUsing(AColumn);
   result := not Assigned(LIndex);
   if not result then
     MessageDlg(
-      Format(SColumnInUniqueIndex, [
+      Format(SColumnInIndex, [
         AColumn.Name, LIndex.IndexName(AEntity.TableName)]),
       TMsgDlgType.mtError,
       [TMsgDlgBtn.mbOK],

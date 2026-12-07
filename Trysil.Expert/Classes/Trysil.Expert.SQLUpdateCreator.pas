@@ -32,9 +32,11 @@ type
     const DifferenceFormat: String = '-- %0:s.%1:s: model %2:s, database %3:s';
     const RemovedIndexFormat: String = '-- %s is no longer in the model:';
     const CoveredIndexFormat: String = '-- %s is covered by %s:';
+    const IndexPrefix: String = 'IDX_';
     const UniqueIndexPrefix: String = 'UIDX_';
   strict private
     FCreator: TTAbstractSQLCreator;
+    FModelCreator: TTAbstractSQLCreator;
     FSchema: TTSchema;
     FDifferences: TTSourceWriter;
     FStatements: TTSourceWriter;
@@ -64,7 +66,8 @@ type
     function ExistingIndexNeeded(
       const AIndex: TTIndex; const ATable: TTSchemaTable): Boolean;
     procedure CreateIndexes;
-    function IsModelUniqueIndex(
+    function IsExpertIndex(const AIndexName: String): Boolean;
+    function IsModelIndex(
       const ATableName: String; const AIndexName: String): Boolean;
     procedure SuggestDrop(
       const ATableName: String;
@@ -73,13 +76,15 @@ type
     procedure SuggestCoveredIndex(const AIndex: TTIndex);
     procedure SuggestRemovedIndexes(const AEntity: TTEntity);
     procedure SuggestDrops(const AEntities: TList<TTEntity>);
+    procedure CollectModelIndexes(const AModel: TList<TTEntity>);
     procedure AlignIndexes(const AEntities: TList<TTEntity>);
   public
     constructor Create(
       const ACreatorType: TTSQLCreatorType; const ASchema: TTSchema);
     destructor Destroy; override;
 
-    procedure AlignEntities(const AEntities: TList<TTEntity>);
+    procedure AlignEntities(
+      const AEntities: TList<TTEntity>; const AModel: TList<TTEntity>);
 
     function ToString: String; override;
 
@@ -97,6 +102,7 @@ begin
   inherited Create;
   FSchema := ASchema;
   FCreator := TTSQLCreator.CreatorClass(ACreatorType).Create;
+  FModelCreator := TTSQLCreator.CreatorClass(ACreatorType).Create;
   FDifferences := TTSourceWriter.Create;
   FStatements := TTSourceWriter.Create;
   FCreatedTables := TList<String>.Create;
@@ -109,6 +115,7 @@ begin
   FCreatedTables.Free;
   FStatements.Free;
   FDifferences.Free;
+  FModelCreator.Free;
   FCreator.Free;
   inherited Destroy;
 end;
@@ -277,7 +284,7 @@ end;
 function TTSQLUpdateCreator.ExistingIndexNeeded(
   const AIndex: TTIndex; const ATable: TTSchemaTable): Boolean;
 begin
-  if AIndex.Unique then
+  if AIndex.Declared then
     result := not ATable.HasIndex(AIndex.Name)
   else
     result := not ATable.HasIndexOn(AIndex.ColumnName);
@@ -295,15 +302,23 @@ begin
     end;
 end;
 
-function TTSQLUpdateCreator.IsModelUniqueIndex(
+function TTSQLUpdateCreator.IsExpertIndex(const AIndexName: String): Boolean;
+var
+  LName: String;
+begin
+  LName := AIndexName.ToUpper;
+  result := LName.StartsWith(IndexPrefix) or
+    LName.StartsWith(UniqueIndexPrefix);
+end;
+
+function TTSQLUpdateCreator.IsModelIndex(
   const ATableName: String; const AIndexName: String): Boolean;
 var
   LIndex: TTIndex;
 begin
   result := False;
-  for LIndex in FCreator.Indexes do
-    if LIndex.Unique and
-      SameText(LIndex.TableName, ATableName) and
+  for LIndex in FModelCreator.Indexes do
+    if SameText(LIndex.TableName, ATableName) and
       SameText(LIndex.Name, AIndexName) then
       result := True;
 end;
@@ -323,15 +338,16 @@ end;
 procedure TTSQLUpdateCreator.SuggestCoveredIndex(const AIndex: TTIndex);
 var
   LTable: TTSchemaTable;
+  LCovering: String;
 begin
   LTable := FSchema.FindTable(AIndex.TableName);
-  if FCreator.IsCovered(AIndex) and
+  LCovering := FCreator.CoveringIndexName(AIndex);
+  if (not LCovering.IsEmpty) and (not SameText(LCovering, AIndex.Name)) and
     Assigned(LTable) and LTable.HasIndex(AIndex.Name) then
     SuggestDrop(
       LTable.Name,
       AIndex.Name,
-      Format(CoveredIndexFormat, [
-        AIndex.Name, FCreator.CoveringIndexName(AIndex)]));
+      Format(CoveredIndexFormat, [AIndex.Name, LCovering]));
 end;
 
 procedure TTSQLUpdateCreator.SuggestRemovedIndexes(const AEntity: TTEntity);
@@ -342,8 +358,8 @@ begin
   LTable := FSchema.FindTable(AEntity.TableName);
   if Assigned(LTable) then
     for LName in LTable.IndexNames do
-      if LName.ToUpper.StartsWith(UniqueIndexPrefix) and
-        not IsModelUniqueIndex(LTable.Name, LName) then
+      if IsExpertIndex(LName) and
+        not IsModelIndex(LTable.Name, LName) then
         SuggestDrop(
           LTable.Name, LName, Format(RemovedIndexFormat, [LName]));
 end;
@@ -365,10 +381,21 @@ begin
   SuggestDrops(AEntities);
 end;
 
-procedure TTSQLUpdateCreator.AlignEntities(const AEntities: TList<TTEntity>);
+procedure TTSQLUpdateCreator.CollectModelIndexes(
+  const AModel: TList<TTEntity>);
 var
   LEntity: TTEntity;
 begin
+  for LEntity in AModel do
+    FModelCreator.CollectIndexes(LEntity);
+end;
+
+procedure TTSQLUpdateCreator.AlignEntities(
+  const AEntities: TList<TTEntity>; const AModel: TList<TTEntity>);
+var
+  LEntity: TTEntity;
+begin
+  CollectModelIndexes(AModel);
   for LEntity in AEntities do
     AlignEntity(LEntity);
   AlignIndexes(AEntities);

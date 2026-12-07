@@ -36,8 +36,9 @@ resourcestring
   SInvalidEntityType = 'Invalid entity type.';
   SInvalidColumnName = 'Invalid comlumn name.';
   SIndexColumnNotFound = 'Unique index column "%s" not found.';
-  SColumnInUniqueIndex = 'Column "%s" is used by %s: remove it from the index first.';
-  SDuplicateUniqueIndex = 'Index %s is declared twice.';
+  SColumnInIndex = 'Column "%s" is used by %s: remove it from the index first.';
+  SDuplicateIndex = 'Index %s is declared twice.';
+  SNullableInUniqueIndex = 'Index %s is unique: column "%s" must be required.';
   SHttpError = 'Error downloading project template (%d).';
   SUnknownFeature = 'Unknown feature "%s" in the project template.';
   SUnexpectedMarker = 'Unexpected TFeature marker in %s at line %d.';

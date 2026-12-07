@@ -60,7 +60,7 @@ type
     procedure ColumnToControls;
     procedure CheckColumn;
     procedure CheckNames;
-    procedure CheckUniqueIndex;
+    procedure CheckIndexes;
     procedure ControlsToColumn;
   strict protected
     function HelpPage: String; override;
@@ -172,15 +172,15 @@ begin
       end;
 end;
 
-procedure TTDesignEntityTypeColumnForm.CheckUniqueIndex;
+procedure TTDesignEntityTypeColumnForm.CheckIndexes;
 var
-  LIndex: TTUniqueIndex;
+  LIndex: TTEntityIndex;
 begin
-  LIndex := FEntity.UniqueIndexes.FindIndexUsing(FColumn);
+  LIndex := FEntity.Indexes.FindUniqueIndexUsing(FColumn);
   if Assigned(LIndex) then
     FValidator.Check(
       not RequiredCheckbox.Checked,
-      Format(SColumnInUniqueIndex, [
+      Format(SColumnInIndex, [
         FColumn.Name, LIndex.IndexName(FEntity.TableName)]));
 end;
 
@@ -197,7 +197,7 @@ begin
   FValidator.Clear;
   CheckColumn;
   CheckNames;
-  CheckUniqueIndex;
+  CheckIndexes;
   if not FValidator.IsValid then
     MessageDlg(FValidator.Messages, TMsgDlgType.mtError, [TMsgDlgBtn.mbOK], 0)
   else

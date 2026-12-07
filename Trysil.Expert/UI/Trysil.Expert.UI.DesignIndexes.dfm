@@ -168,6 +168,21 @@ inherited TDesignIndexesForm: TTDesignIndexesForm
           OnClick = MoveColumnDownButtonClick
         end
       end
+      object UniqueCheckBox: TCheckBox
+        AlignWithMargins = True
+        Left = 0
+        Top = 387
+        Width = 300
+        Height = 24
+        Margins.Left = 0
+        Margins.Top = 4
+        Margins.Right = 0
+        Margins.Bottom = 0
+        Align = alBottom
+        Caption = 'U&nique'
+        TabOrder = 3
+        OnClick = UniqueCheckBoxClick
+      end
       object ColumnsCheckListBox: TCheckListBox
         Left = 0
         Top = 56
