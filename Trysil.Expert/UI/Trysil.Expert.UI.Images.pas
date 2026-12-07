@@ -67,7 +67,8 @@ type
     class constructor ClassCreate;
     class destructor ClassDestroy;
   strict private
-    const ItemImagesSize: Integer = 16;
+    const ItemImagesSize: Integer = 22;
+    const ListSuffix: String = 'LIST';
   strict private
     FCollection: TImageCollection;
 
@@ -77,7 +78,9 @@ type
       const ADark: Boolean;
       const ASize: Integer): String;
     procedure LoadIcon(const AIcon: TTIcon; const ADark: Boolean);
+    procedure LoadListIcon(const AIcon: TTIcon; const ADark: Boolean);
     procedure LoadIcons;
+    function ListIconName(const AIcon: TTIcon; const ADark: Boolean): String;
     function LoadGraphic(const AResourceName: String): TGraphic;
   public
     procedure AfterConstruction; override;
@@ -126,6 +129,13 @@ const
     'TOOL');
 
   IconSizes: array [0..4] of Integer = (16, 20, 24, 32, 48);
+
+  ListIconSizes: array [0..2] of Integer = (22, 33, 44);
+
+  ListIcons: array [0..2] of TTIcon = (
+    TTIcon.Entity,
+    TTIcon.Column,
+    TTIcon.Tool);
 
 { TTImagesDataModule }
 
@@ -187,6 +197,27 @@ begin
   end;
 end;
 
+procedure TTImagesDataModule.LoadListIcon(
+  const AIcon: TTIcon; const ADark: Boolean);
+var
+  LSize: Integer;
+  LStream: TResourceStream;
+begin
+  for LSize in ListIconSizes do
+  begin
+    LStream := TResourceStream.Create(
+      HInstance,
+      Format('TTE_%s_%s_%s_%d', [
+        IconNames[AIcon], TintName(ADark), ListSuffix, LSize]),
+      RT_RCDATA);
+    try
+      FCollection.Add(ListIconName(AIcon, ADark), LStream);
+    finally
+      LStream.Free;
+    end;
+  end;
+end;
+
 procedure TTImagesDataModule.LoadIcons;
 var
   LIcon: TTIcon;
@@ -196,6 +227,17 @@ begin
     LoadIcon(LIcon, False);
     LoadIcon(LIcon, True);
   end;
+  for LIcon in ListIcons do
+  begin
+    LoadListIcon(LIcon, False);
+    LoadListIcon(LIcon, True);
+  end;
+end;
+
+function TTImagesDataModule.ListIconName(
+  const AIcon: TTIcon; const ADark: Boolean): String;
+begin
+  result := Format('%s.%s', [IconName(AIcon, ADark), ListSuffix]);
 end;
 
 function TTImagesDataModule.LoadGraphic(
@@ -249,9 +291,22 @@ end;
 
 function TTImagesDataModule.CreateItemImages(
   const AOwner: TComponent): TVirtualImageList;
+var
+  LDark: Boolean;
+  LIndex: Integer;
 begin
-  result := CreateImageList(
-    AOwner, ItemImagesSize, [TTIcon.Entity, TTIcon.Column, TTIcon.Tool]);
+  LDark := TTThemingServices.Instance.IsDarkTheme;
+  result := TVirtualImageList.Create(AOwner);
+  try
+    result.ImageCollection := FCollection;
+    result.Width := ItemImagesSize;
+    result.Height := ItemImagesSize;
+    for LIndex := Low(ListIcons) to High(ListIcons) do
+      result.Add(LIndex.ToString, ListIconName(ListIcons[LIndex], LDark));
+  except
+    result.Free;
+    raise;
+  end;
 end;
 
 function TTImagesDataModule.CreateGraphics(
