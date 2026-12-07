@@ -49,6 +49,7 @@ uses
   Trysil.Tests.SQLite.NullablePrimitivesJSon,
   Trysil.Tests.SQLite.CommitFailure,
   Trysil.Tests.SQLite.SequenceCeiling,
+  Trysil.Tests.SQLite.TypedKey,
   Trysil.Tests.SQLite.Time,
   Trysil.Tests.SQLite.HttpFilter,
   Trysil.Tests.SQLite.JSonReentrance,
@@ -72,6 +73,7 @@ begin
     TDUnitX.RegisterTestFixture(TTSQLiteTransactionTests);
     TDUnitX.RegisterTestFixture(TTSQLiteCommitFailureTests);
     TDUnitX.RegisterTestFixture(TTSQLiteSequenceCeilingTests);
+    TDUnitX.RegisterTestFixture(TTSQLiteTypedKeyTests);
     TDUnitX.RegisterTestFixture(TTSQLiteTimeTests);
     TDUnitX.RegisterTestFixture(TTSQLiteHttpFilterTests);
     TDUnitX.RegisterTestFixture(TTSQLiteJSonReentranceTests);

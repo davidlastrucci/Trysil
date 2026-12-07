@@ -113,6 +113,106 @@ type
     property Lines: String read FLines write FLines;
   end;
 
+{ TTestInt64PrimaryKey }
+
+  [TTable('Broken')]
+  TTestInt64PrimaryKey = class
+  strict private
+    [TPrimaryKey]
+    [TColumn('ID')]
+    FID: Int64;
+
+    [TColumn('Name')]
+    FName: String;
+  public
+    property ID: Int64 read FID;
+    property Name: String read FName write FName;
+  end;
+
+{ TTestStringPrimaryKey }
+
+  [TTable('Broken')]
+  TTestStringPrimaryKey = class
+  strict private
+    [TPrimaryKey]
+    [TColumn('ID')]
+    FID: String;
+
+    [TColumn('Name')]
+    FName: String;
+  public
+    property ID: String read FID;
+    property Name: String read FName write FName;
+  end;
+
+{ TTestIntegerPrimaryKey }
+
+  [TTable('Customers')]
+  TTestIntegerPrimaryKey = class
+  strict private
+    [TPrimaryKey]
+    [TColumn('ID')]
+    FID: Integer;
+
+    [TColumn('Name')]
+    FName: String;
+  public
+    property ID: Integer read FID;
+    property Name: String read FName write FName;
+  end;
+
+{ TTestTypedID }
+
+  TTestTypedID = type TTPrimaryKey;
+
+{ TTestTypedPrimaryKey }
+
+  [TTable('Customers')]
+  TTestTypedPrimaryKey = class
+  strict private
+    [TPrimaryKey]
+    [TColumn('ID')]
+    FID: TTestTypedID;
+
+    [TColumn('Name')]
+    FName: String;
+  public
+    property ID: TTestTypedID read FID;
+    property Name: String read FName write FName;
+  end;
+
+{ TTestCardinalPrimaryKey }
+
+  [TTable('Broken')]
+  TTestCardinalPrimaryKey = class
+  strict private
+    [TPrimaryKey]
+    [TColumn('ID')]
+    FID: Cardinal;
+
+    [TColumn('Name')]
+    FName: String;
+  public
+    property ID: Cardinal read FID;
+    property Name: String read FName write FName;
+  end;
+
+{ TTestWordPrimaryKey }
+
+  [TTable('Broken')]
+  TTestWordPrimaryKey = class
+  strict private
+    [TPrimaryKey]
+    [TColumn('ID')]
+    FID: Word;
+
+    [TColumn('Name')]
+    FName: String;
+  public
+    property ID: Word read FID;
+    property Name: String read FName write FName;
+  end;
+
 { TTestSimpleCustomer }
 
   [TTable('Customers')]
@@ -494,6 +594,24 @@ type
 
     [Test]
     procedure AMemberThatIsColumnAndDetailColumnRaises;
+
+    [Test]
+    procedure AnInt64PrimaryKeyRaises;
+
+    [Test]
+    procedure AStringPrimaryKeyRaises;
+
+    [Test]
+    procedure AnIntegerPrimaryKeyIsAccepted;
+
+    [Test]
+    procedure ATypedPrimaryKeyIsAccepted;
+
+    [Test]
+    procedure ACardinalPrimaryKeyRaises;
+
+    [Test]
+    procedure AWordPrimaryKeyRaises;
 
     [Test]
     procedure JoinEntityReportsHasJoinsTrue;
@@ -1105,6 +1223,115 @@ begin
     'One maps a value of this row and the other a collection of another ' +
     'table: which one won used to depend on the order the attributes ' +
     'were written in');
+end;
+
+procedure TTMapperTests.AnInt64PrimaryKeyRaises;
+var
+  LMessage: String;
+begin
+  LMessage := String.Empty;
+  try
+    TTMapper.Instance.Load<TTestInt64PrimaryKey>();
+  except
+    on E: ETException do
+      LMessage := E.Message;
+  end;
+
+  Assert.AreEqual(
+    Format(
+      TTLanguage.Instance.Translate(SInvalidPrimaryKeyType), [
+        'TTestInt64PrimaryKey', 'FID', 'Int64']),
+    LMessage,
+    'TValue.IsType<Int32> accepts an Int64, so the provider read the key ' +
+    'truncated without a word: the mapping is where the type is known');
+end;
+
+procedure TTMapperTests.AStringPrimaryKeyRaises;
+var
+  LRaised: Boolean;
+begin
+  LRaised := False;
+  try
+    TTMapper.Instance.Load<TTestStringPrimaryKey>();
+  except
+    on E: ETException do
+      LRaised := True;
+  end;
+
+  Assert.IsTrue(
+    LRaised,
+    'A key that is not TTPrimaryKey is refused when the entity is mapped, ' +
+    'not on the first row read');
+end;
+
+procedure TTMapperTests.AnIntegerPrimaryKeyIsAccepted;
+var
+  LRaised: Boolean;
+begin
+  LRaised := False;
+  try
+    TTMapper.Instance.Load<TTestIntegerPrimaryKey>();
+  except
+    on E: ETException do
+      LRaised := True;
+  end;
+
+  Assert.IsFalse(
+    LRaised,
+    'Integer is Int32, which is TTPrimaryKey: nothing changes for it');
+end;
+
+procedure TTMapperTests.ATypedPrimaryKeyIsAccepted;
+var
+  LRaised: Boolean;
+begin
+  LRaised := False;
+  try
+    TTMapper.Instance.Load<TTestTypedPrimaryKey>();
+  except
+    on E: ETException do
+      LRaised := True;
+  end;
+
+  Assert.IsFalse(
+    LRaised,
+    'A strong alias of TTPrimaryKey has a type of its own but the same ' +
+    'storage, and an application uses it for typed ids');
+end;
+
+procedure TTMapperTests.ACardinalPrimaryKeyRaises;
+var
+  LRaised: Boolean;
+begin
+  LRaised := False;
+  try
+    TTMapper.Instance.Load<TTestCardinalPrimaryKey>();
+  except
+    on E: ETException do
+      LRaised := True;
+  end;
+
+  Assert.IsTrue(
+    LRaised,
+    'Cardinal is 32 bits too, but its upper half does not fit in Int32');
+end;
+
+procedure TTMapperTests.AWordPrimaryKeyRaises;
+var
+  LRaised: Boolean;
+begin
+  LRaised := False;
+  try
+    TTMapper.Instance.Load<TTestWordPrimaryKey>();
+  except
+    on E: ETException do
+      LRaised := True;
+  end;
+
+  Assert.IsTrue(
+    LRaised,
+    'Every key reaches the member as TTPrimaryKey and the assignment does ' +
+    'not check the range: a Word key holds 4464 for the row with ID 70000');
 end;
 
 { TTestMappingMetadataProvider }

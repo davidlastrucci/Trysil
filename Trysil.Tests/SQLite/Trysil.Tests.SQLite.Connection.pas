@@ -121,6 +121,13 @@ const
     ' Name NVARCHAR(100),' +
     ' PRIMARY KEY(ID))';
 
+  DDL_TYPED_KEYS_ON_BIGINT =
+    'CREATE TABLE IF NOT EXISTS TypedKeysOnBigInt (' +
+    ' ID BIGINT NOT NULL,' +
+    ' Name NVARCHAR(100),' +
+    ' VersionID INT NOT NULL,' +
+    ' PRIMARY KEY(ID))';
+
   DDL_ALL_TYPES =
     'CREATE TABLE IF NOT EXISTS AllTypes (' +
     ' ID INT NOT NULL,' +
@@ -185,6 +192,7 @@ begin
   FConnection.Execute(DDL_FULL_VALIDATION);
   FConnection.Execute(DDL_SIMPLE_ITEMS);
   FConnection.Execute(DDL_SEQUENCE_CEILING);
+  FConnection.Execute(DDL_TYPED_KEYS_ON_BIGINT);
   FConnection.Execute(DDL_ALL_TYPES);
   FConnection.Execute(DDL_NULLABLE_PRIMITIVES);
   FConnection.Execute(DDL_PARAM_COLLISION);

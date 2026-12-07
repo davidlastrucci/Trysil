@@ -69,6 +69,7 @@ uses
   Trysil.Tests.SQLite.Transaction in 'SQLite\Trysil.Tests.SQLite.Transaction.pas',
   Trysil.Tests.SQLite.CommitFailure in 'SQLite\Trysil.Tests.SQLite.CommitFailure.pas',
   Trysil.Tests.SQLite.SequenceCeiling in 'SQLite\Trysil.Tests.SQLite.SequenceCeiling.pas',
+  Trysil.Tests.SQLite.TypedKey in 'SQLite\Trysil.Tests.SQLite.TypedKey.pas',
   Trysil.Tests.SQLite.Time in 'SQLite\Trysil.Tests.SQLite.Time.pas',
   Trysil.Tests.SQLite.HttpFilter in 'SQLite\Trysil.Tests.SQLite.HttpFilter.pas',
   Trysil.Tests.SQLite.JSonReentrance in 'SQLite\Trysil.Tests.SQLite.JSonReentrance.pas',

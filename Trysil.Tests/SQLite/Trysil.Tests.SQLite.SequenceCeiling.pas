@@ -82,7 +82,11 @@ end;
 
 procedure TTSQLiteSequenceCeilingTests.TearDown;
 begin
-  FContext.Free;
+  if Assigned(FContext) then
+  begin
+    FContext.Free;
+    FContext := nil;
+  end;
   ClearTable;
 end;
 

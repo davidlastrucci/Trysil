@@ -490,6 +490,8 @@ type
       const AColumnMap: TTColumnMap;
       const ADescription: String);
     procedure CheckKeyColumns;
+    procedure CheckPrimaryKeyType;
+    function IsPrimaryKeyType(const AType: TRttiType): Boolean;
     procedure InitializeJoinAliases;
   public
     constructor Create(
@@ -1634,6 +1636,35 @@ begin
 
   CheckKeyColumn(FPrimaryKey, 'primary key');
   CheckKeyColumn(FVersionColumn, 'version column');
+  CheckPrimaryKeyType;
+end;
+
+procedure TTTableMap.CheckPrimaryKeyType;
+var
+  LMember: TTRttiMember;
+begin
+  if Assigned(FPrimaryKey) and Assigned(FPrimaryKey.Member) then
+  begin
+    LMember := FPrimaryKey.Member;
+    if not IsPrimaryKeyType(LMember.RttiType) then
+      raise ETException.CreateFmt(
+        TTLanguage.Instance.Translate(SInvalidPrimaryKeyType), [
+          String(FTypeInfo.Name), LMember.Name, LMember.RttiType.Name]);
+  end;
+end;
+
+function TTTableMap.IsPrimaryKeyType(const AType: TRttiType): Boolean;
+var
+  LOrdinal: TRttiOrdinalType;
+begin
+  result := AType.TypeKind = TTypeKind.tkInteger;
+  if result then
+  begin
+    LOrdinal := TRttiOrdinalType(AType);
+    result := (LOrdinal.OrdType = TOrdType.otSLong) and
+      (LOrdinal.MinValue = Low(TTPrimaryKey)) and
+      (LOrdinal.MaxValue = High(TTPrimaryKey));
+  end;
 end;
 
 procedure TTTableMap.CheckDeletedChangeTracking;

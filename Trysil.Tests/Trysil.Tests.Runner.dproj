@@ -271,6 +271,7 @@
         <DCCReference Include="SQLite\Trysil.Tests.SQLite.Transaction.pas"/>
         <DCCReference Include="SQLite\Trysil.Tests.SQLite.CommitFailure.pas"/>
         <DCCReference Include="SQLite\Trysil.Tests.SQLite.SequenceCeiling.pas"/>
+        <DCCReference Include="SQLite\Trysil.Tests.SQLite.TypedKey.pas"/>
         <DCCReference Include="SQLite\Trysil.Tests.SQLite.Time.pas"/>
         <DCCReference Include="SQLite\Trysil.Tests.SQLite.HttpFilter.pas"/>
         <DCCReference Include="SQLite\Trysil.Tests.SQLite.JSonReentrance.pas"/>

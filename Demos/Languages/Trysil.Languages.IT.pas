@@ -34,6 +34,9 @@ begin
   TTLanguage.Instance.Add(SDuplicateChangedByAttribute, 'Attributo "By" di change tracking duplicato: %0:s.');
   TTLanguage.Instance.Add(SInvalidChangedAtType, 'L''attributo "At" di change tracking richiede un campo TTNullable<TDateTime>: %0:s.');
   TTLanguage.Instance.Add(SInvalidChangedByType, 'L''attributo "By" di change tracking richiede un campo String: %0:s.');
+  TTLanguage.Instance.Add(SInvalidPrimaryKeyType,
+    'L''entità %0:s mappa la chiave primaria su %1:s, dichiarato come %2:s. La chiave primaria deve essere ' +
+    'TTPrimaryKey (Int32) o un suo alias forte.');
   TTLanguage.Instance.Add(SDeletedByWithoutDeletedAt, 'TDeletedBy richiede una colonna TDeletedAt: %0:s.');
   TTLanguage.Instance.Add(SDuplicateChangeTrackingColumn, 'La colonna %0:s porta piu di un attributo di change tracking.');
   TTLanguage.Instance.Add(SInstanceDestroyed, 'L''istanza di %0:s non e piu disponibile: la unit e stata finalizzata.');

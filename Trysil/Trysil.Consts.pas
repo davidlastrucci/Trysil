@@ -84,6 +84,9 @@ resourcestring
     'carries a change tracking attribute. Those columns are written by ' +
     'the framework on insert, update or delete, and neither of these ' +
     'two is the framework''s to move.';
+  SInvalidPrimaryKeyType = 'Entity %0:s maps its primary key to %1:s, ' +
+    'declared as %2:s. The primary key must be TTPrimaryKey (Int32) or a ' +
+    'strong alias of it.';
   SColumnAndDetailColumn = 'Member %0:s carries both TColumn and ' +
     'TDetailColumn. One maps a value of this row, the other a collection ' +
     'of another table, and which of the two won depended on the order ' +
