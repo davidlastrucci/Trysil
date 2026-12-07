@@ -36,6 +36,23 @@ The dataset does not take ownership of the context, which must live longer than 
 - A memo or blob column is read and written through the usual `TBlobField` and `CreateBlobStream`.
 - The primary key, the `[TVersionColumn]` and the [change tracking](entities.md) columns are read-only fields: Trysil fills them.
 
+### Calculated Properties
+
+A property that is not a column, such as a total the entity calculates, becomes a field when it carries `[TDatasetField]` (`Trysil.Binding.Attributes`):
+
+```pascal
+[TDatasetField]
+property Amount: Double read GetAmount;
+```
+
+The field has the name of the property and is read-only: its value is what the property returns for the record, read through RTTI. The rule stays in the entity, and no `OnCalcFields` writes it a second time.
+
+- **It follows the edit.** While a record is being edited the field reads the copy being edited, so the total changes with the values the user types, when the control reads the record again.
+- **Types.** An integer, a floating point number, a `Currency`, a date or time, a `Boolean` or a string (255 characters), plain or [nullable](nullable.md). Any other type, an object or a list, raises `ETException` when the dataset opens, and so does a property with the name of a field that is already there.
+- **Only where you put it.** Public properties are not fields by themselves: a property such as `Customer` or `Details` would run its queries for every row shown.
+- **Its cost is the property's.** The getter runs for every row a control shows: a property that goes through a [relation](lazy-loading.md) runs its queries there.
+- `Locate` and `Lookup` accept these fields like the others.
+
 ## Editing
 
 `Edit`, `Insert`, `Append`, `Post`, `Cancel` and `Delete` work as on any dataset. The changes stay in memory, in a [session](sessions.md), until `ApplyUpdates`:
@@ -105,7 +122,7 @@ LCity := FCustomers.Lookup('ID', 42, 'City');
 
 ## Master and Detail
 
-In Trysil the detail rows of an entity are a `TTLazyList<T>` inside the entity, mapped with [`[TDetailColumn]`](lazy-loading.md). The detail dataset shows that list, for the current record of the master:
+In Trysil the detail rows of an entity are a list inside the entity, mapped with [`[TDetailColumn]`](lazy-loading.md): a `TTLazyList<T>`, or a plain list read with the master ([eager detail list](lazy-loading.md#eager-detail-lists)). The detail dataset shows that list, for the current record of the master:
 
 ```pascal
 [TTable('Categories')]
@@ -121,10 +138,17 @@ strict private
 
   [TDetailColumn('ID', 'CategoryID')]
   FProducts: TTLazyList<TProduct>;
+
+  function GetProducts: TTList<TProduct>;
 public
   property ID: TTPrimaryKey read FID;
   property Name: String read FName write FName;
-  property Products: TTLazyList<TProduct> read FProducts;
+  property Products: TTList<TProduct> read GetProducts;
+end;
+
+function TCategory.GetProducts: TTList<TProduct>;
+begin
+  result := FProducts.List;
 end;
 ```
 
@@ -135,14 +159,14 @@ FCategories := TTDataset<TCategory>.Create(FContext);
 FCategories.Open;
 
 FProducts := FCategories.CreateDetail<TProduct>(
-  function(const ACategory: TCategory): TTLazyList<TProduct>
+  function(const ACategory: TCategory): TTList<TProduct>
   begin
     result := ACategory.Products;
   end);
 FProducts.Open;
 ```
 
-The function must return the `TTLazyList<T>` itself, mapped with `[TDetailColumn]` on the master: the entity has to expose it, not only its `List`. Any other list raises `ETException` when the detail opens.
+The function returns the list the entity already exposes: the `List` of its `TTLazyList<T>`, or its eager list. The dataset finds the `[TDetailColumn]` that holds it without loading the other details of the master. A list that is not the list of a `[TDetailColumn]` raises `ETException` when the detail opens.
 
 The detail dataset is yours: free it, before or after the master. A master freed first closes its details.
 
