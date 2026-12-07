@@ -146,6 +146,19 @@ const
     ' VersionID INT NOT NULL,' +
     ' PRIMARY KEY(ID))';
 
+  DDL_MEASURES =
+    'CREATE TABLE Measures (' +
+    ' ID INT NOT NULL,' +
+    ' Stamp DATETIME NOT NULL,' +
+    ' Day DATE NOT NULL,' +
+    ' TimeOfDay TIME NOT NULL,' +
+    ' LargeDecimal DECIMAL(19,4) NOT NULL,' +
+    ' SmallDecimal DECIMAL(10,2) NOT NULL,' +
+    ' SingleValue FLOAT NOT NULL,' +
+    ' Reference CHAR(38) NOT NULL,' +
+    ' VersionID INT NOT NULL,' +
+    ' PRIMARY KEY(ID))';
+
   DDL_NULLABLE_PRIMITIVES =
     'CREATE TABLE NullablePrimitives (' +
     ' ID INT NOT NULL,' +
@@ -170,6 +183,7 @@ begin
   FConnection.Execute('DROP TABLE IF EXISTS AllTypes');
   FConnection.Execute('DROP TABLE IF EXISTS NullablePrimitives');
   FConnection.Execute('DROP TABLE IF EXISTS Shifts');
+  FConnection.Execute('DROP TABLE IF EXISTS Measures');
 end;
 
 class procedure TTMariaDBTestConnection.DropSequences;
@@ -185,6 +199,7 @@ begin
   FConnection.Execute('DROP SEQUENCE IF EXISTS AllTypesID');
   FConnection.Execute('DROP SEQUENCE IF EXISTS NullablePrimitivesID');
   FConnection.Execute('DROP SEQUENCE IF EXISTS ShiftsID');
+  FConnection.Execute('DROP SEQUENCE IF EXISTS MeasuresID');
 end;
 
 class procedure TTMariaDBTestConnection.CreateSequences;
@@ -211,6 +226,8 @@ begin
     'CREATE SEQUENCE NullablePrimitivesID START WITH 1 MAXVALUE 2147483647');
   FConnection.Execute(
     'CREATE SEQUENCE ShiftsID START WITH 1 MAXVALUE 2147483647');
+  FConnection.Execute(
+    'CREATE SEQUENCE MeasuresID START WITH 1 MAXVALUE 2147483647');
 end;
 
 class procedure TTMariaDBTestConnection.CreateTables;
@@ -226,6 +243,7 @@ begin
   FConnection.Execute(DDL_ALL_TYPES);
   FConnection.Execute(DDL_NULLABLE_PRIMITIVES);
   FConnection.Execute(DDL_SHIFTS);
+  FConnection.Execute(DDL_MEASURES);
 end;
 
 class procedure TTMariaDBTestConnection.Initialize;

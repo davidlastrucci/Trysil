@@ -47,6 +47,7 @@ uses
   Trysil.Tests.MariaDB.AllTypesJSon,
   Trysil.Tests.MariaDB.NullablePrimitives,
   Trysil.Tests.MariaDB.Time,
+  Trysil.Tests.MariaDB.Dataset.Types,
   Trysil.Tests.MariaDB.NullablePrimitivesJSon;
 
 { TTMariaDBTestRegister }
@@ -75,6 +76,7 @@ begin
     TDUnitX.RegisterTestFixture(TTMariaDBAllTypesJSonTests);
     TDUnitX.RegisterTestFixture(TTMariaDBNullablePrimitivesTests);
     TDUnitX.RegisterTestFixture(TTMariaDBTimeTests);
+    TDUnitX.RegisterTestFixture(TTMariaDBDatasetTypesTests);
     TDUnitX.RegisterTestFixture(TTMariaDBNullablePrimitivesJSonTests);
   end;
 end;

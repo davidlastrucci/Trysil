@@ -154,6 +154,19 @@ const
     ' VersionID INT NOT NULL,' +
     ' PRIMARY KEY(ID))';
 
+  DDL_MEASURES =
+    'CREATE TABLE IF NOT EXISTS Measures (' +
+    ' ID INT NOT NULL,' +
+    ' Stamp TIMESTAMP NOT NULL,' +
+    ' Day DATE NOT NULL,' +
+    ' TimeOfDay TIME NOT NULL,' +
+    ' LargeDecimal DECIMAL(19,4) NOT NULL,' +
+    ' SmallDecimal DECIMAL(10,2) NOT NULL,' +
+    ' SingleValue SINGLE NOT NULL,' +
+    ' Reference GUID NOT NULL,' +
+    ' VersionID INT NOT NULL,' +
+    ' PRIMARY KEY(ID))';
+
   DDL_PARAM_COLLISION =
     'CREATE TABLE IF NOT EXISTS ParamCollision (' +
     ' ID INT NOT NULL,' +
@@ -197,6 +210,7 @@ begin
   FConnection.Execute(DDL_NULLABLE_PRIMITIVES);
   FConnection.Execute(DDL_PARAM_COLLISION);
   FConnection.Execute(DDL_SHIFTS);
+  FConnection.Execute(DDL_MEASURES);
 end;
 
 class procedure TTSQLiteTestConnection.Finalize;

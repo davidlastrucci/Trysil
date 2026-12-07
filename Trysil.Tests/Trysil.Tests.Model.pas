@@ -1405,6 +1405,52 @@ type
     property VersionID: TTVersion read FVersionID;
   end;
 
+{ TTestMeasure - one column for each type TTDataset buffers natively }
+
+  [TTable('Measures')]
+  [TSequence('MeasuresID')]
+  TTestMeasure = class
+  strict private
+    [TColumn('ID')]
+    [TPrimaryKey]
+    FID: TTPrimaryKey;
+
+    [TColumn('Stamp')]
+    FStamp: TDateTime;
+
+    [TColumn('Day')]
+    FDay: TDateTime;
+
+    [TColumn('TimeOfDay')]
+    FTimeOfDay: TDateTime;
+
+    [TColumn('LargeDecimal')]
+    FLargeDecimal: Double;
+
+    [TColumn('SmallDecimal')]
+    FSmallDecimal: Double;
+
+    [TColumn('SingleValue')]
+    FSingleValue: Double;
+
+    [TColumn('Reference')]
+    FReference: TGUID;
+
+    [TColumn('VersionID')]
+    [TVersionColumn]
+    FVersionID: TTVersion;
+  public
+    property ID: TTPrimaryKey read FID;
+    property Stamp: TDateTime read FStamp write FStamp;
+    property Day: TDateTime read FDay write FDay;
+    property TimeOfDay: TDateTime read FTimeOfDay write FTimeOfDay;
+    property LargeDecimal: Double read FLargeDecimal write FLargeDecimal;
+    property SmallDecimal: Double read FSmallDecimal write FSmallDecimal;
+    property SingleValue: Double read FSingleValue write FSingleValue;
+    property Reference: TGUID read FReference write FReference;
+    property VersionID: TTVersion read FVersionID;
+  end;
+
 { TTestOrderByCountry - JOIN entity keyed on a column Orders does not have }
 
   [TTable('Orders')]

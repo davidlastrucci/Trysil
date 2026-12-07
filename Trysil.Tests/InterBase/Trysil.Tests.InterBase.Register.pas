@@ -47,6 +47,7 @@ uses
   Trysil.Tests.InterBase.AllTypesJSon,
   Trysil.Tests.InterBase.NullablePrimitives,
   Trysil.Tests.InterBase.Time,
+  Trysil.Tests.InterBase.Dataset.Types,
   Trysil.Tests.InterBase.NullablePrimitivesJSon;
 
 { TTInterBaseTestRegister }
@@ -75,6 +76,7 @@ begin
     TDUnitX.RegisterTestFixture(TTInterBaseAllTypesJSonTests);
     TDUnitX.RegisterTestFixture(TTInterBaseNullablePrimitivesTests);
     TDUnitX.RegisterTestFixture(TTInterBaseTimeTests);
+    TDUnitX.RegisterTestFixture(TTInterBaseDatasetTypesTests);
     TDUnitX.RegisterTestFixture(TTInterBaseNullablePrimitivesJSonTests);
   end;
 end;

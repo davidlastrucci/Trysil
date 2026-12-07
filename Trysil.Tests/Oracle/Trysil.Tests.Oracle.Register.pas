@@ -48,6 +48,7 @@ uses
   Trysil.Tests.Oracle.AllTypesJSon,
   Trysil.Tests.Oracle.NullablePrimitives,
   Trysil.Tests.Oracle.Time,
+  Trysil.Tests.Oracle.Dataset.Types,
   Trysil.Tests.Oracle.NullablePrimitivesJSon;
 
 { TTOracleTestRegister }
@@ -77,6 +78,7 @@ begin
     TDUnitX.RegisterTestFixture(TTOracleAllTypesJSonTests);
     TDUnitX.RegisterTestFixture(TTOracleNullablePrimitivesTests);
     TDUnitX.RegisterTestFixture(TTOracleTimeTests);
+    TDUnitX.RegisterTestFixture(TTOracleDatasetTypesTests);
     TDUnitX.RegisterTestFixture(TTOracleNullablePrimitivesJSonTests);
   end;
 end;

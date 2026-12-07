@@ -47,6 +47,7 @@ uses
   Trysil.Tests.FirebirdSQL.AllTypesJSon,
   Trysil.Tests.FirebirdSQL.NullablePrimitives,
   Trysil.Tests.FirebirdSQL.Time,
+  Trysil.Tests.FirebirdSQL.Dataset.Types,
   Trysil.Tests.FirebirdSQL.NullablePrimitivesJSon;
 
 { TTFirebirdSQLTestRegister }
@@ -75,6 +76,7 @@ begin
     TDUnitX.RegisterTestFixture(TTFirebirdSQLAllTypesJSonTests);
     TDUnitX.RegisterTestFixture(TTFirebirdSQLNullablePrimitivesTests);
     TDUnitX.RegisterTestFixture(TTFirebirdSQLTimeTests);
+    TDUnitX.RegisterTestFixture(TTFirebirdSQLDatasetTypesTests);
     TDUnitX.RegisterTestFixture(TTFirebirdSQLNullablePrimitivesJSonTests);
   end;
 end;

@@ -149,6 +149,19 @@ const
     ' VersionID INTEGER NOT NULL,' +
     ' PRIMARY KEY(ID))';
 
+  DDL_MEASURES =
+    'CREATE TABLE Measures (' +
+    ' ID INTEGER NOT NULL,' +
+    ' Stamp TIMESTAMP NOT NULL,' +
+    ' Day DATE NOT NULL,' +
+    ' TimeOfDay TIME NOT NULL,' +
+    ' LargeDecimal DECIMAL(18,4) NOT NULL,' +
+    ' SmallDecimal DECIMAL(10,2) NOT NULL,' +
+    ' SingleValue FLOAT NOT NULL,' +
+    ' Reference CHAR(16) CHARACTER SET OCTETS NOT NULL,' +
+    ' VersionID INTEGER NOT NULL,' +
+    ' PRIMARY KEY(ID))';
+
   DDL_NULLABLE_PRIMITIVES =
     'CREATE TABLE NullablePrimitives (' +
     ' ID INTEGER NOT NULL,' +
@@ -183,6 +196,7 @@ begin
   SafeExecute('DROP TABLE AllTypes');
   SafeExecute('DROP TABLE NullablePrimitives');
   SafeExecute('DROP TABLE Shifts');
+  SafeExecute('DROP TABLE Measures');
 end;
 
 class procedure TTFirebirdSQLTestConnection.DropSequences;
@@ -198,6 +212,7 @@ begin
   SafeExecute('DROP SEQUENCE AllTypesID');
   SafeExecute('DROP SEQUENCE NullablePrimitivesID');
   SafeExecute('DROP SEQUENCE ShiftsID');
+  SafeExecute('DROP SEQUENCE MeasuresID');
 end;
 
 class procedure TTFirebirdSQLTestConnection.CreateSequences;
@@ -213,6 +228,7 @@ begin
   FConnection.Execute('CREATE SEQUENCE AllTypesID');
   FConnection.Execute('CREATE SEQUENCE NullablePrimitivesID');
   FConnection.Execute('CREATE SEQUENCE ShiftsID');
+  FConnection.Execute('CREATE SEQUENCE MeasuresID');
 end;
 
 class procedure TTFirebirdSQLTestConnection.CreateTables;
@@ -228,6 +244,7 @@ begin
   FConnection.Execute(DDL_ALL_TYPES);
   FConnection.Execute(DDL_NULLABLE_PRIMITIVES);
   FConnection.Execute(DDL_SHIFTS);
+  FConnection.Execute(DDL_MEASURES);
 end;
 
 class procedure TTFirebirdSQLTestConnection.RegisterConnection;

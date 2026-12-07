@@ -147,6 +147,19 @@ const
     ' VersionID NUMBER(9) NOT NULL,' +
     ' PRIMARY KEY(ID))';
 
+  DDL_MEASURES =
+    'CREATE TABLE Measures (' +
+    ' ID NUMBER(9) NOT NULL,' +
+    ' Stamp TIMESTAMP NOT NULL,' +
+    ' Day DATE NOT NULL,' +
+    ' TimeOfDay DATE NOT NULL,' +
+    ' LargeDecimal NUMBER(19,4) NOT NULL,' +
+    ' SmallDecimal NUMBER(10,2) NOT NULL,' +
+    ' SingleValue BINARY_FLOAT NOT NULL,' +
+    ' Reference RAW(16) NOT NULL,' +
+    ' VersionID NUMBER(9) NOT NULL,' +
+    ' PRIMARY KEY(ID))';
+
   DDL_NULLABLE_PRIMITIVES =
     'CREATE TABLE NullablePrimitives (' +
     ' ID NUMBER(9) NOT NULL,' +
@@ -181,6 +194,7 @@ begin
   SafeExecute('DROP TABLE AllTypes');
   SafeExecute('DROP TABLE NullablePrimitives');
   SafeExecute('DROP TABLE Shifts');
+  SafeExecute('DROP TABLE Measures');
 end;
 
 class procedure TTOracleTestConnection.DropSequences;
@@ -196,6 +210,7 @@ begin
   SafeExecute('DROP SEQUENCE AllTypesID');
   SafeExecute('DROP SEQUENCE NullablePrimitivesID');
   SafeExecute('DROP SEQUENCE ShiftsID');
+  SafeExecute('DROP SEQUENCE MeasuresID');
 end;
 
 class procedure TTOracleTestConnection.CreateSequences;
@@ -222,6 +237,8 @@ begin
     'CREATE SEQUENCE NullablePrimitivesID START WITH 1 MAXVALUE 2147483647');
   FConnection.Execute(
     'CREATE SEQUENCE ShiftsID START WITH 1 MAXVALUE 2147483647');
+  FConnection.Execute(
+    'CREATE SEQUENCE MeasuresID START WITH 1 MAXVALUE 2147483647');
 end;
 
 class procedure TTOracleTestConnection.CreateTables;
@@ -237,6 +254,7 @@ begin
   FConnection.Execute(DDL_ALL_TYPES);
   FConnection.Execute(DDL_NULLABLE_PRIMITIVES);
   FConnection.Execute(DDL_SHIFTS);
+  FConnection.Execute(DDL_MEASURES);
 end;
 
 class procedure TTOracleTestConnection.Initialize;

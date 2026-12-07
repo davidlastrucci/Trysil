@@ -149,6 +149,19 @@ const
     ' VersionID INTEGER NOT NULL,' +
     ' PRIMARY KEY(ID))';
 
+  DDL_MEASURES =
+    'CREATE TABLE Measures (' +
+    ' ID INTEGER NOT NULL,' +
+    ' Stamp TIMESTAMP NOT NULL,' +
+    ' Day DATE NOT NULL,' +
+    ' TimeOfDay TIME NOT NULL,' +
+    ' LargeDecimal DECIMAL(18,4) NOT NULL,' +
+    ' SmallDecimal DECIMAL(10,2) NOT NULL,' +
+    ' SingleValue FLOAT NOT NULL,' +
+    ' Reference CHAR(16) CHARACTER SET OCTETS NOT NULL,' +
+    ' VersionID INTEGER NOT NULL,' +
+    ' PRIMARY KEY(ID))';
+
   DDL_NULLABLE_PRIMITIVES =
     'CREATE TABLE NullablePrimitives (' +
     ' ID INTEGER NOT NULL,' +
@@ -183,6 +196,7 @@ begin
   SafeExecute('DROP TABLE AllTypes');
   SafeExecute('DROP TABLE NullablePrimitives');
   SafeExecute('DROP TABLE Shifts');
+  SafeExecute('DROP TABLE Measures');
 end;
 
 class procedure TTInterBaseTestConnection.DropSequences;
@@ -198,6 +212,7 @@ begin
   SafeExecute('DROP GENERATOR AllTypesID');
   SafeExecute('DROP GENERATOR NullablePrimitivesID');
   SafeExecute('DROP GENERATOR ShiftsID');
+  SafeExecute('DROP GENERATOR MeasuresID');
 end;
 
 class procedure TTInterBaseTestConnection.CreateSequences;
@@ -213,6 +228,7 @@ begin
   FConnection.Execute('CREATE GENERATOR AllTypesID');
   FConnection.Execute('CREATE GENERATOR NullablePrimitivesID');
   FConnection.Execute('CREATE GENERATOR ShiftsID');
+  FConnection.Execute('CREATE GENERATOR MeasuresID');
 end;
 
 class procedure TTInterBaseTestConnection.CreateTables;
@@ -228,6 +244,7 @@ begin
   FConnection.Execute(DDL_ALL_TYPES);
   FConnection.Execute(DDL_NULLABLE_PRIMITIVES);
   FConnection.Execute(DDL_SHIFTS);
+  FConnection.Execute(DDL_MEASURES);
 end;
 
 class procedure TTInterBaseTestConnection.RegisterConnection;
