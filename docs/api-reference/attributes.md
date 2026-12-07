@@ -73,7 +73,7 @@ uppercase forms appear above: see the note on quoting in
 FID: TTPrimaryKey;
 ```
 
-Marks the primary key field. Must be `TTPrimaryKey` (`Int32`). One per entity.
+Marks the primary key field. Must be `TTPrimaryKey` (`Int32`), `Integer`, or a strong alias of one of them (`type TTPrimaryKey`). Any other type - `Int64`, `Cardinal`, `Word`, a subrange, a string - raises `ETException` the first time the entity is mapped: the key reaches the member as an `Int32`, and a wider or narrower integer would hold it truncated without an error. One per entity.
 
 ### TColumn
 

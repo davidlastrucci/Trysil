@@ -130,6 +130,45 @@ Without the attribute on `ResetPassword` that endpoint would be anonymous, becau
 !!! warning "Check your annotated methods before upgrading"
     Until this version the attribute was read **only** on the class: written on a method it was silently ignored. It now applies, in both directions. A `[TAuthorizationType(TTHttpAuthorizationType.None)]` written on a method of an authenticated controller used to do nothing and left the endpoint protected; it now opens it. Nothing reports the change, so grep for the attribute on methods and confirm each one says what you mean today.
 
+## Before the Method Runs
+
+`BeforeExecute` is a virtual method of `TTHttpController<C>`, empty in the base class. The listener calls it on the controller it has just created, after authentication and the `[TArea]` check, and just before the routed method. Its argument is the `TRttiMethod` of that method, so the controller can read the attributes declared on it, including attributes of your own:
+
+```pascal
+TReadOnlyAttribute = class(TCustomAttribute);
+
+TOrderController = class(TTHttpController<TAPIContext>)
+public
+  procedure BeforeExecute(const AMethod: TRttiMethod); override;
+
+  [TPost('/search')]
+  [TReadOnly]
+  procedure Search;
+
+  [TPost]
+  procedure Insert;
+end;
+
+procedure TOrderController.BeforeExecute(const AMethod: TRttiMethod);
+var
+  LAttribute: TCustomAttribute;
+  LReadOnly: Boolean;
+begin
+  LReadOnly := False;
+  for LAttribute in AMethod.GetAttributes do
+    if LAttribute is TReadOnlyAttribute then
+      LReadOnly := True;
+
+  if FContext.IsReadOnly and (not LReadOnly) then
+    raise ETHttpForbidden.Create('Read-only mode').WithCode('readonly');
+end;
+```
+
+An exception raised there stops the request before the method runs and takes the usual path: an `ETHttpException` becomes its own response, anything else a `500`.
+
+- **Anonymous routes.** It runs on every route, `[TAuthorizationType(TTHttpAuthorizationType.None)]` included. There authentication did not run and `Request.User` is empty, so code that relies on the user has to handle that case.
+- **Headers.** It runs before the listener marks the headers of the response, and an error clears only what was added after that mark. A header added in `BeforeExecute` therefore reaches the client whatever the outcome, a `409` or a `500` included. `AddHeader` replaces a value already there, so it can also overwrite a CORS header such as `Access-Control-Allow-Origin`.
+
 ## Request and Response
 
 Inside controller methods, you have access to:

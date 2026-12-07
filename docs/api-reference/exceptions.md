@@ -101,6 +101,17 @@ raise ETHttpException.CreateFmt(422, 'Invalid field: %s', ['email']);
 |---|---|---|
 | `StatusCode` | `Integer` | HTTP status code |
 | `Message` | `String` | Error message |
+| `Code` | `String` | Application code, empty unless set with `WithCode` |
+
+#### WithCode
+
+Sets `Code` and returns the exception itself, so the `raise` stays one line, on any subclass:
+
+```pascal
+raise ETHttpForbidden.Create('Module not licensed').WithCode('license.module');
+```
+
+The code is for the client: two `403` with different causes can be told apart without reading the text of the message, which may be translated. It reaches the body of responses **below 500** only: a `5xx` keeps the fixed body described below.
 
 #### ToJSon
 
@@ -109,9 +120,10 @@ Returns a structured JSON error response:
 ```pascal
 var LJson := LException.ToJSon;
 // {"status":404,"message":"Person not found"}
+// {"status":403,"message":"Module not licensed","code":"license.module"}
 ```
 
-`ETHttpException.ToJSon` emits **only** `status` and `message`. The nested exception chain is deliberately left out: 4xx responses are reachable without authentication, and the chain carries the message of the original exception -- file paths, SQL text, connection details.
+`ETHttpException.ToJSon` emits **only** `status` and `message`, and `code` when one is set. The nested exception chain is deliberately left out: 4xx responses are reachable without authentication, and the chain carries the message of the original exception -- file paths, SQL text, connection details.
 
 The generic 5xx path emits no detail at all. The listener routes by **status code, not by class**: any response of 500 or above -- an `ETHttpException` carrying such a status included -- reaches the client as `TTHttpErrorResponse.ToJSon`, a fixed body carrying only the task identifier:
 

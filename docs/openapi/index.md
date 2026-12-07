@@ -98,7 +98,7 @@ Three classes of `Trysil.OpenAPI.Types` describe the JSON that Trysil itself rea
 |---|---|
 | `TTOpenApiFilter` | The body `TTHttpFilter<T>` reads: `where` (`columnName`, `condition`, `value`), `orderBy` (`columnName`, `direction`), `start`, `limit`. |
 | `TTOpenApiMetadata` | What `MetadataToJSon<T>` writes. |
-| `TTOpenApiError` | The body of an error response: `status`, `message`, `taskId`. |
+| `TTOpenApiError` | The body of an error response: `status`, `message`, and the optional `code` and `taskId`. |
 
 ### Write it once, on the generic base
 
