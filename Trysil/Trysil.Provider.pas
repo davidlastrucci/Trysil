@@ -628,10 +628,10 @@ begin
   begin
     if TTRttiLazy.IsLazy(LResult) then
       AddLazyOwner(AEntity, LResult)
-    else if AIsDetail then
+    else if Assigned(AReader) and AIsDetail then
       SelectAndMapList(
         LResult, ADetailColumnName, LValue.AsType<TTPrimaryKey>())
-    else
+    else if Assigned(AReader) then
       GetAndMapObject(LResult, LValue.AsType<TTPrimaryKey>());
   end;
 end;
