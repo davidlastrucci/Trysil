@@ -97,7 +97,8 @@ type
       const AColumn: Integer; const ADescending: Boolean); override;
   public
     constructor Create(
-      const AContainer: TObject; const AControl: TTestListControl);
+      const AContainer: TObject; const AControl: TTestListControl); overload;
+    constructor Create(const AControl: TTestListControl); overload;
 
     procedure ClickColumn(const AColumn: Integer);
   end;
@@ -198,6 +199,15 @@ type
 
     [Test]
     procedure WrongColumnCountRaises;
+
+    [Test]
+    procedure CodeColumnsFillTheRows;
+
+    [Test]
+    procedure ApplyWithoutColumnsRaises;
+
+    [Test]
+    procedure WrongCodeColumnCountRaisesOnApply;
   end;
 
 implementation
@@ -228,6 +238,11 @@ constructor TTestListBinding.Create(
 begin
   FControl := AControl;
   inherited Create(AContainer, AControl);
+end;
+
+constructor TTestListBinding.Create(const AControl: TTestListControl);
+begin
+  Create(nil, AControl);
 end;
 
 function TTestListBinding.GetColumnCount: Integer;
@@ -500,6 +515,66 @@ begin
   except
     on ETBindingColumnCount do
       LRaised := True;
+  end;
+  Assert.IsTrue(LRaised);
+end;
+
+procedure TTSQLiteListBindingTests.CodeColumnsFillTheRows;
+var
+  LBinding: TTestListBinding;
+begin
+  FForm.FPlain.ColumnCount := 2;
+  LBinding := TTestListBinding.Create(FForm.FPlain);
+  try
+    LBinding.AddColumn('Code');
+    LBinding.AddColumn('Country.Name');
+    LBinding.Apply(FEntities);
+    Assert.AreEqual<Integer>(3, FForm.FPlain.Rows.Count);
+    Assert.AreEqual<String>('B', FForm.FPlain.Rows[0][0]);
+    Assert.AreEqual<String>('Italy', FForm.FPlain.Rows[0][1]);
+  finally
+    LBinding.Free;
+  end;
+end;
+
+procedure TTSQLiteListBindingTests.ApplyWithoutColumnsRaises;
+var
+  LBinding: TTestListBinding;
+  LRaised: Boolean;
+begin
+  LRaised := False;
+  LBinding := TTestListBinding.Create(FForm.FPlain);
+  try
+    try
+      LBinding.Apply(FEntities);
+    except
+      on ETBindingColumnsNotFound do
+        LRaised := True;
+    end;
+  finally
+    LBinding.Free;
+  end;
+  Assert.IsTrue(LRaised);
+end;
+
+procedure TTSQLiteListBindingTests.WrongCodeColumnCountRaisesOnApply;
+var
+  LBinding: TTestListBinding;
+  LRaised: Boolean;
+begin
+  LRaised := False;
+  LBinding := TTestListBinding.Create(FForm.FPlain);
+  try
+    LBinding.AddColumn('Code');
+    LBinding.AddColumn('Quantity');
+    try
+      LBinding.Apply(FEntities);
+    except
+      on ETBindingColumnCount do
+        LRaised := True;
+    end;
+  finally
+    LBinding.Free;
   end;
   Assert.IsTrue(LRaised);
 end;

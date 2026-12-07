@@ -74,7 +74,7 @@ type
 
     function FindControlField: TRttiField;
     procedure ReadColumns;
-    procedure CheckColumnCount;
+    procedure CheckColumns;
     function CompareEntities(const ALeft: T; const ARight: T): Integer;
     procedure SortEntities;
     function RowTexts(const AEntity: T): TArray<String>;
@@ -96,11 +96,16 @@ type
 
     procedure ColumnClicked(const AColumn: Integer);
   public
-    constructor Create(const AContainer: TObject; const AControl: TComponent);
+    constructor Create(
+      const AContainer: TObject; const AControl: TComponent); overload;
+    constructor Create(const AControl: TComponent); overload;
     destructor Destroy; override;
 
     procedure AfterConstruction; override;
 
+    procedure AddColumn(const APropertyPath: String); overload;
+    procedure AddColumn(
+      const APropertyPath: String; const AFormat: String); overload;
     procedure Apply(const AEntities: TEnumerable<T>);
     procedure Sort(const AColumn: Integer; const ADescending: Boolean);
     procedure Select(const AEntity: T);
@@ -278,6 +283,11 @@ begin
   FSortOnColumnClick := True;
 end;
 
+constructor TTListBinding<T>.Create(const AControl: TComponent);
+begin
+  Create(nil, AControl);
+end;
+
 destructor TTListBinding<T>.Destroy;
 begin
   FComparer.Free;
@@ -289,8 +299,11 @@ end;
 procedure TTListBinding<T>.AfterConstruction;
 begin
   inherited AfterConstruction;
-  ReadColumns;
-  CheckColumnCount;
+  if Assigned(FContainer) then
+  begin
+    ReadColumns;
+    CheckColumns;
+  end;
 end;
 
 function TTListBinding<T>.FindControlField: TRttiField;
@@ -322,12 +335,12 @@ begin
         FColumns.Add(
           TTListBindingColumn.Create(LColumn.PropertyPath, LColumn.Format));
       end;
-  if FColumns.Count = 0 then
-    raise ETBindingColumnsNotFound.Create(FControl.Name);
 end;
 
-procedure TTListBinding<T>.CheckColumnCount;
+procedure TTListBinding<T>.CheckColumns;
 begin
+  if FColumns.Count = 0 then
+    raise ETBindingColumnsNotFound.Create(FControl.Name);
   if GetColumnCount <> FColumns.Count then
     raise ETBindingColumnCount.Create(
       FControl.Name, GetColumnCount, FColumns.Count);
@@ -392,8 +405,20 @@ begin
     SelectEntity(LSelected);
 end;
 
+procedure TTListBinding<T>.AddColumn(const APropertyPath: String);
+begin
+  AddColumn(APropertyPath, String.Empty);
+end;
+
+procedure TTListBinding<T>.AddColumn(
+  const APropertyPath: String; const AFormat: String);
+begin
+  FColumns.Add(TTListBindingColumn.Create(APropertyPath, AFormat));
+end;
+
 procedure TTListBinding<T>.Apply(const AEntities: TEnumerable<T>);
 begin
+  CheckColumns;
   FEntities.Clear;
   FEntities.AddRange(AEntities);
   SortEntities;

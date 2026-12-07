@@ -46,7 +46,9 @@ type
     procedure ShowSortIndicator(
       const AColumn: Integer; const ADescending: Boolean); override;
   public
-    constructor Create(const AContainer: TObject; const AListView: TListView);
+    constructor Create(
+      const AContainer: TObject; const AListView: TListView); overload;
+    constructor Create(const AListView: TListView); overload;
     destructor Destroy; override;
   end;
 
@@ -61,6 +63,11 @@ begin
   inherited Create(AContainer, AListView);
   FColumnClick := FListView.OnColumnClick;
   FListView.OnColumnClick := ListViewColumnClick;
+end;
+
+constructor TTListViewBinding<T>.Create(const AListView: TListView);
+begin
+  Create(nil, AListView);
 end;
 
 destructor TTListViewBinding<T>.Destroy;
@@ -114,7 +121,7 @@ function TTListViewBinding<T>.GetSelectedEntity: T;
 begin
   result := nil;
   if Assigned(FListView.Selected) then
-    result := TObject(FListView.Selected.Data) as T;
+    Pointer(result) := FListView.Selected.Data;
 end;
 
 procedure TTListViewBinding<T>.SelectEntity(const AEntity: T);
