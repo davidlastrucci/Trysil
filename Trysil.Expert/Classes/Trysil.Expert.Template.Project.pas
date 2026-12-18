@@ -35,8 +35,16 @@ type
 
     function Files(const AExtensions: array of String): TArray<String>;
     function ProjectFile(const AExtension: String): String;
-    function DprUnits: TArray<String>;
+    function FormName(const AMatch: TMatch): String;
+    function DprUnits: TArray<TPair<String, String>>;
     function IsUnitReference(const ALine: String): Boolean;
+    function IsBlockStart(const ALine: String): Boolean;
+    function IsBlockEnd(const ALine: String): Boolean;
+    function FormType(const AUnit: String): String;
+    procedure WriteReference(
+      const ALines: TStrings;
+      const AIndent: String;
+      const AUnit: TPair<String, String>);
     procedure WriteReferences(const ALines: TStrings; const AIndent: String);
     procedure ReplaceReferences(
       const ASource: TArray<String>; const ALines: TStrings);
@@ -116,7 +124,7 @@ var
 begin
   LSource := TTTemplateSource.Create(FFeatures);
   try
-    for LFileName in Files(['.pas', '.dpr', '.dfm', '.sql']) do
+    for LFileName in Files(['.pas', '.dpr', '.dfm', '.fmx', '.sql']) do
       if not LSource.Process(LFileName) then
         TFile.Delete(LFileName);
   finally
@@ -124,29 +132,74 @@ begin
   end;
 end;
 
-function TTTemplateProject.DprUnits: TArray<String>;
+function TTTemplateProject.FormName(const AMatch: TMatch): String;
+begin
+  result := '';
+  if AMatch.Groups.Count > 2 then
+    result := AMatch.Groups[2].Value;
+end;
+
+function TTTemplateProject.DprUnits: TArray<TPair<String, String>>;
 var
   LMatch: TMatch;
 begin
   result := [];
   for LMatch in TRegEx.Matches(
-    TFile.ReadAllText(ProjectFile('.dpr')), '\bin\s+''([^'']+)''') do
-    result := result + [LMatch.Groups[1].Value];
+    TFile.ReadAllText(ProjectFile('.dpr')),
+    '\bin\s+''([^'']+)''(?:\s*\{\s*(\w+)[^}]*\})?') do
+    result := result + [TPair<String, String>.Create(
+      LMatch.Groups[1].Value, FormName(LMatch))];
 end;
 
 function TTTemplateProject.IsUnitReference(const ALine: String): Boolean;
 begin
   result := TRegEx.IsMatch(
-    ALine, '^\s*<DCCReference Include="[^"]+\.pas"/>\s*$');
+    ALine, '^\s*<DCCReference Include="[^"]+\.pas"/?>\s*$');
+end;
+
+function TTTemplateProject.IsBlockStart(const ALine: String): Boolean;
+begin
+  result := TRegEx.IsMatch(
+    ALine, '^\s*<DCCReference Include="[^"]+\.pas">\s*$');
+end;
+
+function TTTemplateProject.IsBlockEnd(const ALine: String): Boolean;
+begin
+  result := TRegEx.IsMatch(ALine, '^\s*</DCCReference>\s*$');
+end;
+
+function TTTemplateProject.FormType(const AUnit: String): String;
+begin
+  result := 'dfm';
+  if TFile.Exists(TPath.Combine(
+    FDirectory, TPath.ChangeExtension(AUnit, '.fmx'))) then
+    result := 'fmx';
+end;
+
+procedure TTTemplateProject.WriteReference(
+  const ALines: TStrings;
+  const AIndent: String;
+  const AUnit: TPair<String, String>);
+begin
+  if AUnit.Value.IsEmpty then
+    ALines.Add(Format('%s<DCCReference Include="%s"/>', [AIndent, AUnit.Key]))
+  else
+  begin
+    ALines.Add(Format('%s<DCCReference Include="%s">', [AIndent, AUnit.Key]));
+    ALines.Add(Format('%s    <Form>%s</Form>', [AIndent, AUnit.Value]));
+    ALines.Add(Format('%s    <FormType>%s</FormType>', [
+      AIndent, FormType(AUnit.Key)]));
+    ALines.Add(Format('%s</DCCReference>', [AIndent]));
+  end;
 end;
 
 procedure TTTemplateProject.WriteReferences(
   const ALines: TStrings; const AIndent: String);
 var
-  LUnit: String;
+  LUnit: TPair<String, String>;
 begin
   for LUnit in DprUnits do
-    ALines.Add(Format('%s<DCCReference Include="%s"/>', [AIndent, LUnit]));
+    WriteReference(ALines, AIndent, LUnit);
 end;
 
 procedure TTTemplateProject.ReplaceReferences(
@@ -154,15 +207,23 @@ procedure TTTemplateProject.ReplaceReferences(
 var
   LLine: String;
   LWritten: Boolean;
+  LSkipping: Boolean;
 begin
   LWritten := False;
+  LSkipping := False;
   for LLine in ASource do
-    if not IsUnitReference(LLine) then
+    if LSkipping then
+      LSkipping := not IsBlockEnd(LLine)
+    else if not IsUnitReference(LLine) then
       ALines.Add(LLine)
-    else if not LWritten then
+    else
     begin
-      WriteReferences(ALines, LLine.Substring(0, LLine.IndexOf('<')));
-      LWritten := True;
+      LSkipping := IsBlockStart(LLine);
+      if not LWritten then
+      begin
+        WriteReferences(ALines, LLine.Substring(0, LLine.IndexOf('<')));
+        LWritten := True;
+      end;
     end;
 end;
 
@@ -227,7 +288,7 @@ var
   LFileName: String;
 begin
   for LFileName in Files(
-    ['.pas', '.dpr', '.dproj', '.dfm', '.json', '.sql']) do
+    ['.pas', '.dpr', '.dproj', '.dfm', '.fmx', '.json', '.sql']) do
     RenameText(LFileName);
 
   for LFileName in TDirectory.GetFiles(
