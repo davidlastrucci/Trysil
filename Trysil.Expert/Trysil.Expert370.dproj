@@ -207,10 +207,11 @@
         <DCCReference Include="Classes\Trysil.Expert.RuleCreator.pas"/>
         <DCCReference Include="Classes\Trysil.Expert.APIHttpModifier.pas"/>
         <DCCReference Include="Classes\Trysil.Expert.APIRest.Parameters.pas"/>
-        <DCCReference Include="Classes\Trysil.Expert.APIRest.Template.pas"/>
-        <DCCReference Include="Classes\Trysil.Expert.APIRest.Features.pas"/>
+        <DCCReference Include="Classes\Trysil.Expert.Template.Archive.pas"/>
+        <DCCReference Include="Classes\Trysil.Expert.Template.Source.pas"/>
+        <DCCReference Include="Classes\Trysil.Expert.Template.Rules.pas"/>
         <DCCReference Include="Classes\Trysil.Expert.APIRest.Configuration.pas"/>
-        <DCCReference Include="Classes\Trysil.Expert.APIRest.Project.pas"/>
+        <DCCReference Include="Classes\Trysil.Expert.Template.Project.pas"/>
         <DCCReference Include="Classes\Trysil.Expert.APIRestCreator.pas"/>
         <DCCReference Include="Classes\Trysil.Expert.SkillsInstaller.pas"/>
         <DCCReference Include="Model\Trysil.Expert.Config.pas"/>

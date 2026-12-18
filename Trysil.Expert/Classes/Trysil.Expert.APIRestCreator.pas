@@ -21,9 +21,10 @@ uses
   Trysil.Expert.Consts,
   Trysil.Expert.IOTA,
   Trysil.Expert.APIRest.Parameters,
-  Trysil.Expert.APIRest.Template,
-  Trysil.Expert.APIRest.Project,
-  Trysil.Expert.APIRest.Configuration;
+  Trysil.Expert.APIRest.Configuration,
+  Trysil.Expert.Template.Archive,
+  Trysil.Expert.Template.Rules,
+  Trysil.Expert.Template.Project;
 
 type
 
@@ -31,10 +32,16 @@ type
 
   TTAPIRestCreator = class
   strict private
+    const TemplateFolder = 'ApiRest';
+    const SourceProject = 'TApiRestTemplate';
+    const SourceService = 'ApiRestTemplateService';
+    const SourceDescription = 'TApiRestTemplate - API REST';
+  strict private
     FParameters: TTApiRestParameters;
 
     procedure CheckDirectory;
-    procedure Generate(const ATemplate: TTApiRestTemplate);
+    procedure ApplyRules(const ATemplate: TTTemplateArchive);
+    procedure Generate(const ATemplate: TTTemplateArchive);
     procedure Configure;
   public
     constructor Create(const AParameters: TTApiRestParameters);
@@ -62,21 +69,33 @@ begin
   TDirectory.CreateDirectory(FParameters.Directory);
 end;
 
-procedure TTAPIRestCreator.Generate(const ATemplate: TTApiRestTemplate);
+procedure TTAPIRestCreator.ApplyRules(const ATemplate: TTTemplateArchive);
 var
-  LProject: TTApiRestProject;
-  LRules: TTApiRestRules;
+  LRules: TTTemplateRules;
 begin
-  LProject := TTApiRestProject.Create(FParameters);
+  LRules := TTTemplateRules.Create(
+    FParameters.Directory, FParameters.TemplateFeatures);
   try
+    LRules.Apply(ATemplate.Rules);
+  finally
+    LRules.Free;
+  end;
+end;
+
+procedure TTAPIRestCreator.Generate(const ATemplate: TTTemplateArchive);
+var
+  LProject: TTTemplateProject;
+begin
+  LProject := TTTemplateProject.Create(
+    FParameters.Directory,
+    SourceProject,
+    FParameters.ProjectName,
+    FParameters.TemplateFeatures);
+  try
+    LProject.AddReplacement(SourceDescription, FParameters.Description);
+    LProject.AddReplacement(SourceService, FParameters.ServiceName);
     LProject.ProcessSources;
-    LRules := TTApiRestRules.Create(
-      FParameters.Directory, FParameters.Features);
-    try
-      LRules.Apply(ATemplate.Rules);
-    finally
-      LRules.Free;
-    end;
+    ApplyRules(ATemplate);
     LProject.SyncProject;
     LProject.Rename;
     LProject.NewProjectGuid;
@@ -100,10 +119,10 @@ end;
 
 procedure TTAPIRestCreator.CreateProject;
 var
-  LTemplate: TTApiRestTemplate;
+  LTemplate: TTTemplateArchive;
 begin
   CheckDirectory;
-  LTemplate := TTApiRestTemplate.Create;
+  LTemplate := TTTemplateArchive.Create(TemplateFolder);
   try
     LTemplate.Download;
     LTemplate.ExtractTo(FParameters.Directory);

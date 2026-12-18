@@ -14,7 +14,9 @@ interface
 
 uses
   System.SysUtils,
-  System.Classes;
+  System.Classes,
+
+  Trysil.Expert.Template.Source;
 
 {$SCOPEDENUMS ON}
 
@@ -57,6 +59,9 @@ type
 
   TTApiRestParameters = class
   strict private
+    const FeatureNames: array[TTApiRestFeature] of String = (
+      'multitenant', 'auth', 'log', 'rs256', 'sqids', 'openapi');
+  strict private
     FDirectory: String;
     FProjectName: String;
     FServiceName: String;
@@ -77,6 +82,7 @@ type
     procedure AfterConstruction; override;
 
     function Has(const AFeature: TTApiRestFeature): Boolean;
+    function TemplateFeatures: TTTemplateFeatures;
 
     property Directory: String read FDirectory write FDirectory;
     property ProjectName: String read FProjectName write FProjectName;
@@ -144,6 +150,23 @@ end;
 function TTApiRestParameters.Has(const AFeature: TTApiRestFeature): Boolean;
 begin
   result := AFeature in FFeatures;
+end;
+
+function TTApiRestParameters.TemplateFeatures: TTTemplateFeatures;
+var
+  LFeature: TTApiRestFeature;
+  LKnown: TArray<String>;
+  LActive: TArray<String>;
+begin
+  LKnown := [];
+  LActive := [];
+  for LFeature := Low(TTApiRestFeature) to High(TTApiRestFeature) do
+  begin
+    LKnown := LKnown + [FeatureNames[LFeature]];
+    if LFeature in FFeatures then
+      LActive := LActive + [FeatureNames[LFeature]];
+  end;
+  result := TTTemplateFeatures.Create(LKnown, LActive);
 end;
 
 end.

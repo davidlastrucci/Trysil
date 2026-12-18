@@ -8,7 +8,7 @@
   http://codenames.info/operation/orm/
 
 *)
-unit Trysil.Expert.APIRest.Features;
+unit Trysil.Expert.Template.Source;
 
 interface
 
@@ -20,26 +20,29 @@ uses
   System.Generics.Collections,
 
   Trysil.Expert.Classes,
-  Trysil.Expert.Consts,
-  Trysil.Expert.APIRest.Parameters;
+  Trysil.Expert.Consts;
 
 type
 
-{ TTApiRestCondition }
+{ TTTemplateFeatures }
 
-  TTApiRestCondition = class
+  TTTemplateFeatures = record
   strict private
-    const Names: array[TTApiRestFeature] of String = (
-      'multitenant', 'auth', 'log', 'rs256', 'sqids', 'openapi');
+    FKnown: TArray<String>;
+    FActive: TArray<String>;
+
+    function Contains(
+      const ANames: TArray<String>; const AName: String): Boolean;
   public
-    class function Holds(
-      const AFeatures: TTApiRestFeatures;
-      const ACondition: String): Boolean; static;
+    constructor Create(
+      const AKnown: TArray<String>; const AActive: TArray<String>);
+
+    function Holds(const ACondition: String): Boolean;
   end;
 
-{ TTApiRestTextFile }
+{ TTTemplateTextFile }
 
-  TTApiRestTextFile = class
+  TTTemplateTextFile = class
   strict private
     const Bom: array[0..2] of Byte = ($EF, $BB, $BF);
   strict private
@@ -61,9 +64,9 @@ type
     property Lines: TStrings read FLines;
   end;
 
-{ TTApiRestBlock }
+{ TTTemplateBlock }
 
-  TTApiRestBlock = record
+  TTTemplateBlock = record
   strict private
     FCommented: Boolean;
     FCondition: String;
@@ -79,13 +82,13 @@ type
     property Keep: Boolean read FKeep;
   end;
 
-{ TTApiRestSource }
+{ TTTemplateSource }
 
-  TTApiRestSource = class
+  TTTemplateSource = class
   strict private
-    FFeatures: TTApiRestFeatures;
+    FFeatures: TTTemplateFeatures;
     FFileName: String;
-    FBlocks: TList<TTApiRestBlock>;
+    FBlocks: TList<TTTemplateBlock>;
     FPascalHeader: TRegEx;
     FSqlHeader: TRegEx;
     FOpen: TRegEx;
@@ -111,7 +114,7 @@ type
     procedure ProcessLines(const ALines: TStrings);
     procedure RaiseMarker(const ANumber: Integer);
   public
-    constructor Create(const AFeatures: TTApiRestFeatures);
+    constructor Create(const AFeatures: TTTemplateFeatures);
     destructor Destroy; override;
 
     procedure AfterConstruction; override;
@@ -121,45 +124,51 @@ type
 
 implementation
 
-{ TTApiRestCondition }
+{ TTTemplateFeatures }
 
-class function TTApiRestCondition.Holds(
-  const AFeatures: TTApiRestFeatures; const ACondition: String): Boolean;
-var
-  LName: String;
-  LFeature: TTApiRestFeature;
-  LFound: Boolean;
+constructor TTTemplateFeatures.Create(
+  const AKnown: TArray<String>; const AActive: TArray<String>);
 begin
-  LName := ACondition.TrimLeft(['!']).ToLower;
-  LFound := False;
-  result := False;
-  for LFeature := Low(TTApiRestFeature) to High(TTApiRestFeature) do
-    if Names[LFeature].Equals(LName) then
-    begin
-      LFound := True;
-      result := (LFeature in AFeatures) <> ACondition.StartsWith('!');
-    end;
-
-  if not LFound then
-    raise ETExpertException.CreateFmt(SUnknownFeature, [ACondition]);
+  FKnown := AKnown;
+  FActive := AActive;
 end;
 
-{ TTApiRestTextFile }
+function TTTemplateFeatures.Contains(
+  const ANames: TArray<String>; const AName: String): Boolean;
+var
+  LName: String;
+begin
+  result := False;
+  for LName in ANames do
+    result := result or SameText(LName, AName);
+end;
 
-constructor TTApiRestTextFile.Create(const AFileName: String);
+function TTTemplateFeatures.Holds(const ACondition: String): Boolean;
+var
+  LName: String;
+begin
+  LName := ACondition.TrimLeft(['!']);
+  if not Contains(FKnown, LName) then
+    raise ETExpertException.CreateFmt(SUnknownFeature, [ACondition]);
+  result := Contains(FActive, LName) <> ACondition.StartsWith('!');
+end;
+
+{ TTTemplateTextFile }
+
+constructor TTTemplateTextFile.Create(const AFileName: String);
 begin
   inherited Create;
   FFileName := AFileName;
   FLines := TStringList.Create;
 end;
 
-destructor TTApiRestTextFile.Destroy;
+destructor TTTemplateTextFile.Destroy;
 begin
   FLines.Free;
   inherited Destroy;
 end;
 
-procedure TTApiRestTextFile.AfterConstruction;
+procedure TTTemplateTextFile.AfterConstruction;
 var
   LText: String;
   LLine: String;
@@ -175,7 +184,7 @@ begin
     FLines.Add(LLine);
 end;
 
-function TTApiRestTextFile.CreateEncoding: TEncoding;
+function TTTemplateTextFile.CreateEncoding: TEncoding;
 begin
   if FHasBom then
     result := TUTF8Encoding.Create
@@ -183,7 +192,7 @@ begin
     result := TEncoding.GetEncoding(28591);
 end;
 
-function TTApiRestTextFile.ReadText: String;
+function TTTemplateTextFile.ReadText: String;
 var
   LBytes: TBytes;
   LOffset: Integer;
@@ -204,7 +213,7 @@ begin
   end;
 end;
 
-procedure TTApiRestTextFile.Save;
+procedure TTTemplateTextFile.Save;
 var
   LEncoding: TEncoding;
   LBytes: TBytes;
@@ -222,9 +231,9 @@ begin
   TFile.WriteAllBytes(FFileName, LBytes);
 end;
 
-{ TTApiRestBlock }
+{ TTTemplateBlock }
 
-constructor TTApiRestBlock.Create(
+constructor TTTemplateBlock.Create(
   const ACommented: Boolean;
   const ACondition: String;
   const AKeep: Boolean);
@@ -234,22 +243,22 @@ begin
   FKeep := AKeep;
 end;
 
-{ TTApiRestSource }
+{ TTTemplateSource }
 
-constructor TTApiRestSource.Create(const AFeatures: TTApiRestFeatures);
+constructor TTTemplateSource.Create(const AFeatures: TTTemplateFeatures);
 begin
   inherited Create;
   FFeatures := AFeatures;
-  FBlocks := TList<TTApiRestBlock>.Create;
+  FBlocks := TList<TTTemplateBlock>.Create;
 end;
 
-destructor TTApiRestSource.Destroy;
+destructor TTTemplateSource.Destroy;
 begin
   FBlocks.Free;
   inherited Destroy;
 end;
 
-procedure TTApiRestSource.AfterConstruction;
+procedure TTTemplateSource.AfterConstruction;
 begin
   inherited AfterConstruction;
   FPascalHeader := TRegEx.Create(
@@ -267,7 +276,7 @@ begin
   FMarker := TRegEx.Create('TFeature:', [roIgnoreCase]);
 end;
 
-function TTApiRestSource.FirstLine(const ALines: TStrings): String;
+function TTTemplateSource.FirstLine(const ALines: TStrings): String;
 begin
   if ALines.Count > 0 then
     result := ALines[0]
@@ -275,7 +284,7 @@ begin
     result := String.Empty;
 end;
 
-function TTApiRestSource.TryHeader(
+function TTTemplateSource.TryHeader(
   const ALine: String; out ACondition: String): Boolean;
 var
   LMatch: TMatch;
@@ -289,54 +298,54 @@ begin
     ACondition := LMatch.Groups[1].Value;
 end;
 
-function TTApiRestSource.ReadHeader(const ALines: TStrings): Boolean;
+function TTTemplateSource.ReadHeader(const ALines: TStrings): Boolean;
 var
   LCondition: String;
 begin
   result := True;
   while TryHeader(FirstLine(ALines), LCondition) do
   begin
-    result := result and TTApiRestCondition.Holds(FFeatures, LCondition);
+    result := result and FFeatures.Holds(LCondition);
     ALines.Delete(0);
   end;
 end;
 
-function TTApiRestSource.InCommented: Boolean;
+function TTTemplateSource.InCommented: Boolean;
 begin
   result := (FBlocks.Count > 0) and FBlocks.Last.Commented;
 end;
 
-function TTApiRestSource.KeepLine: Boolean;
+function TTTemplateSource.KeepLine: Boolean;
 var
-  LBlock: TTApiRestBlock;
+  LBlock: TTTemplateBlock;
 begin
   result := True;
   for LBlock in FBlocks do
     result := result and LBlock.Keep;
 end;
 
-procedure TTApiRestSource.Push(
+procedure TTTemplateSource.Push(
   const ACommented: Boolean; const ACondition: String);
 begin
-  FBlocks.Add(TTApiRestBlock.Create(
+  FBlocks.Add(TTTemplateBlock.Create(
     ACommented,
     ACondition.ToLower,
-    TTApiRestCondition.Holds(FFeatures, ACondition)));
+    FFeatures.Holds(ACondition)));
 end;
 
-procedure TTApiRestSource.Pop;
+procedure TTTemplateSource.Pop;
 begin
   FBlocks.Delete(FBlocks.Count - 1);
 end;
 
-function TTApiRestSource.TryCommentedClose(const ALine: String): Boolean;
+function TTTemplateSource.TryCommentedClose(const ALine: String): Boolean;
 begin
   result := InCommented and FCommentedClose.IsMatch(ALine);
   if result then
     Pop;
 end;
 
-function TTApiRestSource.TryCommentedOpen(const ALine: String): Boolean;
+function TTTemplateSource.TryCommentedOpen(const ALine: String): Boolean;
 var
   LMatch: TMatch;
 begin
@@ -346,7 +355,7 @@ begin
     Push(True, LMatch.Groups[1].Value);
 end;
 
-function TTApiRestSource.TryOpen(const ALine: String): Boolean;
+function TTTemplateSource.TryOpen(const ALine: String): Boolean;
 var
   LMatch: TMatch;
 begin
@@ -356,7 +365,7 @@ begin
     Push(False, LMatch.Groups[1].Value);
 end;
 
-function TTApiRestSource.TryClose(
+function TTTemplateSource.TryClose(
   const ALine: String; const ANumber: Integer): Boolean;
 var
   LMatch: TMatch;
@@ -372,15 +381,15 @@ begin
   end;
 end;
 
-function TTApiRestSource.EvaluateInline(const AMatch: TMatch): String;
+function TTTemplateSource.EvaluateInline(const AMatch: TMatch): String;
 begin
-  if TTApiRestCondition.Holds(FFeatures, AMatch.Groups[1].Value) then
+  if FFeatures.Holds(AMatch.Groups[1].Value) then
     result := AMatch.Groups[2].Value
   else
     result := String.Empty;
 end;
 
-function TTApiRestSource.ProcessInline(
+function TTTemplateSource.ProcessInline(
   const ALine: String; const ANumber: Integer): String;
 begin
   result := FInline.Replace(ALine, EvaluateInline);
@@ -388,13 +397,13 @@ begin
     RaiseMarker(ANumber);
 end;
 
-procedure TTApiRestSource.RaiseMarker(const ANumber: Integer);
+procedure TTTemplateSource.RaiseMarker(const ANumber: Integer);
 begin
   raise ETExpertException.CreateFmt(
     SUnexpectedMarker, [TPath.GetFileName(FFileName), ANumber]);
 end;
 
-procedure TTApiRestSource.ProcessLines(const ALines: TStrings);
+procedure TTTemplateSource.ProcessLines(const ALines: TStrings);
 var
   LSource: TArray<String>;
   LIndex: Integer;
@@ -414,12 +423,12 @@ begin
       SUnclosedMarker, [TPath.GetFileName(FFileName)]);
 end;
 
-function TTApiRestSource.Process(const AFileName: String): Boolean;
+function TTTemplateSource.Process(const AFileName: String): Boolean;
 var
-  LFile: TTApiRestTextFile;
+  LFile: TTTemplateTextFile;
 begin
   FFileName := AFileName;
-  LFile := TTApiRestTextFile.Create(AFileName);
+  LFile := TTTemplateTextFile.Create(AFileName);
   try
     result := ReadHeader(LFile.Lines);
     if result then

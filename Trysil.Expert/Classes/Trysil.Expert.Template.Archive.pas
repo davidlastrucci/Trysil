@@ -8,7 +8,7 @@
   http://codenames.info/operation/orm/
 
 *)
-unit Trysil.Expert.APIRest.Template;
+unit Trysil.Expert.Template.Archive;
 
 interface
 
@@ -24,15 +24,16 @@ uses
 
 type
 
-{ TTApiRestTemplate }
+{ TTTemplateArchive }
 
-  TTApiRestTemplate = class
+  TTTemplateArchive = class
   strict private
     const ArchiveUrl =
       'https://github.com/TTContext/TTemplates/archive/refs/heads/master.zip';
-    const TemplateFolder = 'ApiRest/Template/';
-    const RulesFileName = 'ApiRest/TFeatures.json';
+    const TemplateFolder = '%s/Template/';
+    const RulesFileName = '%s/TFeatures.json';
   strict private
+    FFolder: String;
     FStream: TMemoryStream;
     FRules: String;
 
@@ -48,7 +49,7 @@ type
       const AName: String;
       const ABytes: TBytes);
   public
-    constructor Create;
+    constructor Create(const AFolder: String);
     destructor Destroy; override;
 
     procedure Download;
@@ -59,21 +60,22 @@ type
 
 implementation
 
-{ TTApiRestTemplate }
+{ TTTemplateArchive }
 
-constructor TTApiRestTemplate.Create;
+constructor TTTemplateArchive.Create(const AFolder: String);
 begin
   inherited Create;
+  FFolder := AFolder;
   FStream := TMemoryStream.Create;
 end;
 
-destructor TTApiRestTemplate.Destroy;
+destructor TTTemplateArchive.Destroy;
 begin
   FStream.Free;
   inherited Destroy;
 end;
 
-procedure TTApiRestTemplate.Download;
+procedure TTTemplateArchive.Download;
 var
   LClient: THTTPClient;
   LResponse: IHTTPResponse;
@@ -90,13 +92,13 @@ begin
   end;
 end;
 
-function TTApiRestTemplate.EntryName(
+function TTTemplateArchive.EntryName(
   const AZip: TZipFile; const AIndex: Integer): String;
 begin
   result := AZip.FileNames[AIndex].Replace('\', '/', [rfReplaceAll]);
 end;
 
-function TTApiRestTemplate.CommonRoot(const AZip: TZipFile): String;
+function TTTemplateArchive.CommonRoot(const AZip: TZipFile): String;
 var
   LName: String;
 begin
@@ -109,7 +111,7 @@ begin
   end;
 end;
 
-procedure TTApiRestTemplate.WriteEntry(
+procedure TTTemplateArchive.WriteEntry(
   const ADirectory: String;
   const AName: String;
   const ABytes: TBytes);
@@ -122,7 +124,7 @@ begin
   TFile.WriteAllBytes(LFileName, ABytes);
 end;
 
-procedure TTApiRestTemplate.ExtractEntry(
+procedure TTTemplateArchive.ExtractEntry(
   const AZip: TZipFile;
   const AIndex: Integer;
   const ARoot: String;
@@ -136,15 +138,17 @@ begin
   begin
     LName := LName.Substring(ARoot.Length);
     AZip.Read(AIndex, LBytes);
-    if LName.Equals(RulesFileName) then
+    if LName.Equals(Format(RulesFileName, [FFolder])) then
       FRules := TEncoding.UTF8.GetString(LBytes)
-    else if LName.StartsWith(TemplateFolder) then
+    else if LName.StartsWith(Format(TemplateFolder, [FFolder])) then
       WriteEntry(
-        ADirectory, LName.Substring(TemplateFolder.Length), LBytes);
+        ADirectory,
+        LName.Substring(Format(TemplateFolder, [FFolder]).Length),
+        LBytes);
   end;
 end;
 
-procedure TTApiRestTemplate.ExtractTo(const ADirectory: String);
+procedure TTTemplateArchive.ExtractTo(const ADirectory: String);
 var
   LZip: TZipFile;
   LRoot: String;
