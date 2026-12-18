@@ -18,6 +18,7 @@ uses
   ToolsAPI,
 
   Trysil.Expert.IOTA.Services,
+  Trysil.Expert.Gallery,
   Trysil.Expert;
 
 { WizardEntryPoint }
@@ -36,11 +37,17 @@ const
 
 var
   FExpertIndex: Integer = InvalidIndex;
+  FGallery: TTGallery = nil;
 
 procedure FinalizeWizard;
 var
   LWizardServices: IOTAWizardServices;
 begin
+  if Assigned(FGallery) then
+  begin
+    FGallery.Free;
+    FGallery := nil;
+  end;
   if FExpertIndex > InvalidIndex then
   begin
     LWizardServices := TTIOTAServices.WizardServices;
@@ -62,7 +69,10 @@ begin
   FExpertIndex := LWizardServices.AddWizard(TTExpert.Create as IOTAWizard);
   result := (FExpertIndex > InvalidIndex);
   if result then
+  begin
+    FGallery := TTGallery.Create;
     Terminate := FinalizeWizard;
+  end;
 end;
 
 exports InitWizard name WizardEntryPoint;

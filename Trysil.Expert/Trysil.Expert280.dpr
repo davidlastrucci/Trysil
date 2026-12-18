@@ -20,6 +20,7 @@ uses
   Trysil.Expert.IOTA.ModuleCreator in 'IOTA\Trysil.Expert.IOTA.ModuleCreator.pas',
   Trysil.Expert.IOTA in 'IOTA\Trysil.Expert.IOTA.pas',
   Trysil.Expert.Validator in 'Classes\Trysil.Expert.Validator.pas',
+  Trysil.Expert.Gallery in 'Trysil.Expert.Gallery.pas',
   Trysil.Expert.EntryPoint in 'Trysil.Expert.EntryPoint.pas',
   Trysil.Expert in 'Trysil.Expert.pas',
   Trysil.Expert.AboutBoxServices in 'Trysil.Expert.AboutBoxServices.pas',

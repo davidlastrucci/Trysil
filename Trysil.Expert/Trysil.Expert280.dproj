@@ -185,6 +185,7 @@
         <DCCReference Include="IOTA\Trysil.Expert.IOTA.ModuleCreator.pas"/>
         <DCCReference Include="IOTA\Trysil.Expert.IOTA.pas"/>
         <DCCReference Include="Classes\Trysil.Expert.Validator.pas"/>
+        <DCCReference Include="Trysil.Expert.Gallery.pas"/>
         <DCCReference Include="Trysil.Expert.EntryPoint.pas"/>
         <DCCReference Include="Trysil.Expert.pas"/>
         <DCCReference Include="Trysil.Expert.AboutBoxServices.pas"/>
