@@ -16,9 +16,11 @@ uses
   System.SysUtils,
   System.Classes,
   System.JSON,
+  System.NetEncoding,
   System.Net.URLClient,
   System.Net.HttpClient,
   System.Generics.Collections,
+  Winapi.Windows,
   Vcl.Dialogs,
   ToolsAPI,
 
@@ -40,15 +42,44 @@ type
     FName: String;
     FDescription: String;
     FFolder: String;
+    FIcon: String;
   public
     constructor Create(
       const AName: String;
       const ADescription: String;
-      const AFolder: String);
+      const AFolder: String;
+      const AIcon: String);
 
     property Name: String read FName;
     property Description: String read FDescription;
     property Folder: String read FFolder;
+    property Icon: String read FIcon;
+  end;
+
+{ TTIconFile }
+
+  TTIconFile = class
+  strict private
+    const CountOffset: Integer = 4;
+    const EntriesOffset: Integer = 6;
+    const EntryLength: Integer = 16;
+    const EntrySizeOffset: Integer = 8;
+    const EntryDataOffset: Integer = 12;
+    const MaxWidth: Integer = 256;
+    const IconVersion: Cardinal = $00030000;
+  strict private
+    FBytes: TBytes;
+
+    procedure CheckRange(const AOffset: Int64; const ALength: Int64);
+    function ReadUInt16(const AOffset: Integer): Word;
+    function ReadUInt32(const AOffset: Integer): Cardinal;
+    function EntryStart(const AIndex: Integer): Integer;
+    function EntryWidth(const AIndex: Integer): Integer;
+    function LargestEntry: Integer;
+  public
+    constructor Create(const ABytes: TBytes);
+
+    function CreateLargestIcon: HICON;
   end;
 
 { TTTemplateWizard }
@@ -67,10 +98,17 @@ type
   strict private
     FTemplate: TTTemplate;
     FCategory: IOTAGalleryCategory;
+    FIcon: HICON;
+
+    procedure LoadIcon;
+    procedure ReleaseIcon;
   public
     constructor Create(
       const ATemplate: TTTemplate;
       const ACategory: IOTAGalleryCategory);
+    destructor Destroy; override;
+
+    procedure AfterConstruction; override;
 
     { IOTAWizard }
     function GetIDString: string;
@@ -127,6 +165,7 @@ type
 
 resourcestring
   STemplateNotAvailable = 'The "%s" template is not available yet.';
+  SInvalidIconFile = 'Invalid icon file.';
 
 implementation
 
@@ -135,11 +174,77 @@ implementation
 constructor TTTemplate.Create(
   const AName: String;
   const ADescription: String;
-  const AFolder: String);
+  const AFolder: String;
+  const AIcon: String);
 begin
   FName := AName;
   FDescription := ADescription;
   FFolder := AFolder;
+  FIcon := AIcon;
+end;
+
+{ TTIconFile }
+
+constructor TTIconFile.Create(const ABytes: TBytes);
+begin
+  inherited Create;
+  FBytes := ABytes;
+end;
+
+procedure TTIconFile.CheckRange(const AOffset: Int64; const ALength: Int64);
+begin
+  if (AOffset < 0) or (ALength <= 0) or
+    (AOffset + ALength > Length(FBytes)) then
+    raise EReadError.Create(SInvalidIconFile);
+end;
+
+function TTIconFile.ReadUInt16(const AOffset: Integer): Word;
+begin
+  CheckRange(AOffset, SizeOf(Word));
+  Move(FBytes[AOffset], result, SizeOf(Word));
+end;
+
+function TTIconFile.ReadUInt32(const AOffset: Integer): Cardinal;
+begin
+  CheckRange(AOffset, SizeOf(Cardinal));
+  Move(FBytes[AOffset], result, SizeOf(Cardinal));
+end;
+
+function TTIconFile.EntryStart(const AIndex: Integer): Integer;
+begin
+  result := EntriesOffset + (AIndex * EntryLength);
+end;
+
+function TTIconFile.EntryWidth(const AIndex: Integer): Integer;
+begin
+  CheckRange(EntryStart(AIndex), EntryLength);
+  result := FBytes[EntryStart(AIndex)];
+  if result = 0 then
+    result := MaxWidth;
+end;
+
+function TTIconFile.LargestEntry: Integer;
+var
+  LIndex: Integer;
+begin
+  result := 0;
+  for LIndex := 1 to ReadUInt16(CountOffset) - 1 do
+    if EntryWidth(LIndex) > EntryWidth(result) then
+      result := LIndex;
+end;
+
+function TTIconFile.CreateLargestIcon: HICON;
+var
+  LStart: Integer;
+  LSize: Cardinal;
+  LOffset: Cardinal;
+begin
+  LStart := EntryStart(LargestEntry);
+  LSize := ReadUInt32(LStart + EntrySizeOffset);
+  LOffset := ReadUInt32(LStart + EntryDataOffset);
+  CheckRange(LOffset, LSize);
+  result := CreateIconFromResourceEx(
+    @FBytes[LOffset], LSize, True, IconVersion, 0, 0, LR_DEFAULTCOLOR);
 end;
 
 { TTTemplateWizard }
@@ -151,6 +256,46 @@ begin
   inherited Create;
   FTemplate := ATemplate;
   FCategory := ACategory;
+end;
+
+destructor TTTemplateWizard.Destroy;
+begin
+  ReleaseIcon;
+  inherited Destroy;
+end;
+
+procedure TTTemplateWizard.AfterConstruction;
+begin
+  inherited AfterConstruction;
+  if not FTemplate.Icon.IsEmpty then
+    try
+      LoadIcon;
+    except
+      on Exception do
+        ReleaseIcon;
+    end;
+end;
+
+procedure TTTemplateWizard.LoadIcon;
+var
+  LIconFile: TTIconFile;
+begin
+  LIconFile := TTIconFile.Create(
+    TNetEncoding.Base64.DecodeStringToBytes(FTemplate.Icon));
+  try
+    FIcon := LIconFile.CreateLargestIcon;
+  finally
+    LIconFile.Free;
+  end;
+end;
+
+procedure TTTemplateWizard.ReleaseIcon;
+begin
+  if FIcon <> 0 then
+  begin
+    DestroyIcon(FIcon);
+    FIcon := 0;
+  end;
 end;
 
 function TTTemplateWizard.GetIDString: string;
@@ -193,7 +338,7 @@ end;
 
 function TTTemplateWizard.GetGlyph: TTGlyph;
 begin
-  result := 0;
+  result := FIcon;
 end;
 
 function TTTemplateWizard.GetDesigner: string;
@@ -308,7 +453,8 @@ begin
   result := TTTemplate.Create(
     AValue.GetValue<String>('name', String.Empty),
     AValue.GetValue<String>('description', String.Empty),
-    AValue.GetValue<String>('folder', String.Empty));
+    AValue.GetValue<String>('folder', String.Empty),
+    AValue.GetValue<String>('icon', String.Empty));
 end;
 
 procedure TTGallery.AddCategory;
