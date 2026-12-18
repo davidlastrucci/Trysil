@@ -47,6 +47,7 @@ resourcestring
   SRulesNotValid = 'The rules of the project template are not valid.';
   STenantFolderNotValid = 'The project template must have one tenant folder.';
   STargetNotEmpty = 'Directory "%s" is not empty.';
+  STemplateNotAvailable = 'The "%s" template is not available yet.';
   SDatabaseFileNotFound = 'Database file "%s" not found.';
   SDriverNotAvailable = 'The %s driver is not included in this build of Trysil Expert.';
   SHostEmpty = 'Host cannot be empty.';

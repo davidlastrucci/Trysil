@@ -21,6 +21,7 @@ uses
   Trysil.Expert.Classes,
   Trysil.Expert.Consts,
   Trysil.Expert.APIRest.Parameters,
+  Trysil.Expert.Template.Parameters,
   Trysil.Expert.Template.Rules;
 
 type
@@ -36,7 +37,7 @@ type
 
     function ConfigFolder: String;
     procedure SetDatabase(
-      const AObject: TJSonObject; const ADatabase: TTApiRestDatabase);
+      const AObject: TJSonObject; const ADatabase: TTTemplateDatabase);
     procedure SetSecrets(const AFile: TTTemplateJSonFile);
     procedure ConfigureMain;
     function RenameTenant: String;
@@ -65,7 +66,7 @@ begin
 end;
 
 procedure TTApiRestConfiguration.SetDatabase(
-  const AObject: TJSonObject; const ADatabase: TTApiRestDatabase);
+  const AObject: TJSonObject; const ADatabase: TTTemplateDatabase);
 begin
   TTTemplateJSonFile.SetText(AObject, 'driver', ADatabase.Driver);
   TTTemplateJSonFile.SetText(AObject, 'server', ADatabase.Host);

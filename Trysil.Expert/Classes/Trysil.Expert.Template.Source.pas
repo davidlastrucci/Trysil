@@ -269,7 +269,7 @@ begin
   FClose := TRegEx.Create(
     '^\s*\{\s*/TFeature:(!?\w+)\s*\}\s*$', [roIgnoreCase]);
   FCommentedOpen := TRegEx.Create(
-    '^\s*\(\*\s*TFeature:(!\w+)\s*$', [roIgnoreCase]);
+    '^\s*\(\*\s*TFeature:(!?\w+)\s*$', [roIgnoreCase]);
   FCommentedClose := TRegEx.Create('^\s*\*\)\s*$');
   FInline := TRegEx.Create(
     '\{\s*TFeature:(!?\w+)\s*\}(.*?)\{\s*/TFeature:\1\s*\}', [roIgnoreCase]);

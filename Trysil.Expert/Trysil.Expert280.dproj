@@ -209,6 +209,9 @@
         <DCCReference Include="Classes\Trysil.Expert.APIRest.Configuration.pas"/>
         <DCCReference Include="Classes\Trysil.Expert.Template.Project.pas"/>
         <DCCReference Include="Classes\Trysil.Expert.APIRestCreator.pas"/>
+        <DCCReference Include="Classes\Trysil.Expert.Template.Parameters.pas"/>
+        <DCCReference Include="Classes\Trysil.Expert.Template.Connection.pas"/>
+        <DCCReference Include="Classes\Trysil.Expert.TemplateCreator.pas"/>
         <DCCReference Include="Model\Trysil.Expert.Config.pas"/>
         <DCCReference Include="Model\Trysil.Expert.Model.pas"/>
         <DCCReference Include="Model\Trysil.Expert.Project.pas"/>

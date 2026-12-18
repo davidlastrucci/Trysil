@@ -33,7 +33,9 @@ uses
   Trysil.Expert.UI.Themed,
   Trysil.Expert.UI.Wizard,
   Trysil.Expert.APIRest.Parameters,
-  Trysil.Expert.APIRestCreator;
+  Trysil.Expert.APIRestCreator,
+  Trysil.Expert.Template.Parameters,
+  Trysil.Expert.TemplateCreator;
 
 type
 
@@ -115,8 +117,24 @@ type
     const PostgreSQLIndex = 4;
     const SQLiteIndex = 6;
     const SqidsSupported = CompilerVersion >= 36;
+    const ApiPage = 'api';
+    const LogPage = 'log';
+    const ServicePage = 'service';
+    const SQLiteExtension = '.db';
   strict private
+    FTitle: String;
+    FFolder: String;
+    FPages: TArray<String>;
+    FLogDriverChosen: Boolean;
     FWizard: TTWizard;
+
+    function HasPage(const AName: String): Boolean;
+    function ApiPageEnabled: Boolean;
+    function ServicePageEnabled: Boolean;
+    procedure ProposeDatabaseName;
+    procedure ProposeLogDriver;
+    procedure ProposeLogServer;
+    procedure ProposeLogCredentials;
 
     procedure EnableSqids;
     procedure EnableDisableButtons;
@@ -145,15 +163,25 @@ type
     procedure FillLogDatabase(const AParameters: TTApiRestParameters);
     procedure FillParameters(const AParameters: TTApiRestParameters);
     procedure CreateProject(const AParameters: TTApiRestParameters);
+    procedure FinishApiRest;
+    procedure FillTemplateParameters(const AParameters: TTTemplateParameters);
+    procedure CreateTemplateProject(const AParameters: TTTemplateParameters);
+    procedure FinishTemplate;
   strict protected
     function HelpPage: String; override;
   public
-    constructor Create; reintroduce;
+    constructor Create(
+      const ATitle: String;
+      const AFolder: String;
+      const APages: TArray<String>); reintroduce;
     destructor Destroy; override;
 
     procedure AfterConstruction; override;
 
-    class procedure ShowDialog;
+    class procedure ShowDialog(
+      const ATitle: String;
+      const AFolder: String;
+      const APages: TArray<String>);
   end;
 
 implementation
@@ -162,9 +190,15 @@ implementation
 
 { TTAPIRestForm }
 
-constructor TTAPIRestForm.Create;
+constructor TTAPIRestForm.Create(
+  const ATitle: String;
+  const AFolder: String;
+  const APages: TArray<String>);
 begin
   inherited Create(nil);
+  FTitle := ATitle;
+  FFolder := AFolder;
+  FPages := APages;
   FWizard := TTWizard.Create(Handle);
 end;
 
@@ -177,10 +211,11 @@ end;
 procedure TTAPIRestForm.AfterConstruction;
 begin
   inherited AfterConstruction;
+  ProjectPageGroupBox.Caption := Format('%s  ', [FTitle]);
   FWizard.AddPage(TTWizardPage.Create(
     ProjectPagePanel, ProjectDirectoryTextbox, nil, CheckProject));
   FWizard.AddPage(TTWizardPage.Create(
-    APIPagePanel, APIBaseUriTextbox, nil, CheckAPI));
+    APIPagePanel, APIBaseUriTextbox, ApiPageEnabled, CheckAPI));
   FWizard.AddPage(TTWizardPage.Create(
     DatabasePagePanel, DatabaseDriverCombobox, nil, CheckMainDatabase));
   FWizard.AddPage(TTWizardPage.Create(
@@ -189,11 +224,74 @@ begin
     LogDatabaseEnabled,
     CheckLogDatabase));
   FWizard.AddPage(TTWizardPage.Create(
-    ServicePagePanel, ServiceNameTextbox, nil, CheckService));
+    ServicePagePanel, ServiceNameTextbox, ServicePageEnabled, CheckService));
 
   FWizard.Start;
+  DatabaseDriverCombobox.ItemIndex := SQLiteIndex;
+  EnableServer(
+    DatabaseDriverCombobox, DatabaseHostTextbox, DatabasePortTextbox);
   EnableSqids;
   EnableDisableButtons;
+end;
+
+function TTAPIRestForm.HasPage(const AName: String): Boolean;
+var
+  LPage: String;
+begin
+  result := Length(FPages) = 0;
+  for LPage in FPages do
+    result := result or SameText(LPage, AName);
+end;
+
+function TTAPIRestForm.ApiPageEnabled: Boolean;
+begin
+  result := HasPage(ApiPage);
+end;
+
+function TTAPIRestForm.ServicePageEnabled: Boolean;
+begin
+  result := HasPage(ServicePage);
+end;
+
+procedure TTAPIRestForm.ProposeDatabaseName;
+var
+  LName: String;
+begin
+  LName := DatabaseNameTextbox.Text;
+  if DatabaseDriverCombobox.ItemIndex = SQLiteIndex then
+  begin
+    if LName.IsEmpty then
+      LName := Format('%s%s', [ProjectNameTextBox.Text, SQLiteExtension]);
+  end
+  else if LName.EndsWith(SQLiteExtension, True) then
+    LName := String.Empty;
+  DatabaseNameTextbox.Text := LName;
+end;
+
+procedure TTAPIRestForm.ProposeLogDriver;
+begin
+  if not FLogDriverChosen then
+  begin
+    LogDriverCombobox.ItemIndex := DatabaseDriverCombobox.ItemIndex;
+    EnableServer(LogDriverCombobox, LogHostTextbox, LogPortTextbox);
+  end;
+end;
+
+procedure TTAPIRestForm.ProposeLogServer;
+begin
+  if LogHostTextbox.Enabled and String(LogHostTextbox.Text).IsEmpty then
+    LogHostTextbox.Text := DatabaseHostTextbox.Text;
+  if LogPortTextbox.Enabled and
+    (StrToIntDef(LogPortTextbox.Text, 0) = 0) then
+    LogPortTextbox.Text := DatabasePortTextbox.Text;
+end;
+
+procedure TTAPIRestForm.ProposeLogCredentials;
+begin
+  if String(LogUsernameTextbox.Text).IsEmpty then
+    LogUsernameTextbox.Text := DatabaseUsernameTextbox.Text;
+  if String(LogPasswordTextbox.Text).IsEmpty then
+    LogPasswordTextbox.Text := DatabasePasswordTextbox.Text;
 end;
 
 procedure TTAPIRestForm.EnableSqids;
@@ -255,10 +353,12 @@ procedure TTAPIRestForm.DatabaseDriverComboboxClick(Sender: TObject);
 begin
   EnableServer(
     DatabaseDriverCombobox, DatabaseHostTextbox, DatabasePortTextbox);
+  ProposeDatabaseName;
 end;
 
 procedure TTAPIRestForm.LogDriverComboboxClick(Sender: TObject);
 begin
+  FLogDriverChosen := True;
   EnableServer(LogDriverCombobox, LogHostTextbox, LogPortTextbox);
 end;
 
@@ -364,7 +464,7 @@ end;
 
 function TTAPIRestForm.LogDatabaseEnabled: Boolean;
 begin
-  result := APILogCheckbox.Checked;
+  result := HasPage(LogPage) and APILogCheckbox.Checked;
 end;
 
 function TTAPIRestForm.CheckLogDatabase: Boolean;
@@ -417,6 +517,10 @@ end;
 procedure TTAPIRestForm.NextButtonClick(Sender: TObject);
 begin
   FWizard.NextPage;
+  ProposeDatabaseName;
+  ProposeLogDriver;
+  ProposeLogServer;
+  ProposeLogCredentials;
   EnableDisableButtons;
 end;
 
@@ -500,19 +604,75 @@ begin
   end;
 end;
 
-procedure TTAPIRestForm.FinishButtonClick(Sender: TObject);
+procedure TTAPIRestForm.FinishApiRest;
 var
   LParameters: TTApiRestParameters;
 begin
-  if CheckService then
-  begin
-    LParameters := TTApiRestParameters.Create;
+  LParameters := TTApiRestParameters.Create;
+  try
+    FillParameters(LParameters);
+    CreateProject(LParameters);
+  finally
+    LParameters.Free;
+  end;
+end;
+
+procedure TTAPIRestForm.FillTemplateParameters(
+  const AParameters: TTTemplateParameters);
+var
+  LDatabase: TTTemplateDatabase;
+begin
+  AParameters.Directory := ProjectDirectoryTextbox.Text;
+  AParameters.ProjectName := ProjectNameTextBox.Text;
+  LDatabase := AParameters.Database;
+  LDatabase.DriverIndex := DatabaseDriverCombobox.ItemIndex;
+  LDatabase.Host := DatabaseHostTextbox.Text;
+  LDatabase.Port := StrToIntDef(DatabasePortTextbox.Text, 0);
+  LDatabase.Username := DatabaseUsernameTextbox.Text;
+  LDatabase.Password := DatabasePasswordTextbox.Text;
+  LDatabase.DatabaseName := DatabaseNameTextbox.Text;
+end;
+
+procedure TTAPIRestForm.CreateTemplateProject(
+  const AParameters: TTTemplateParameters);
+var
+  LCreator: TTTemplateCreator;
+begin
+  Screen.Cursor := crHourGlass;
+  try
+    LCreator := TTTemplateCreator.Create(AParameters);
     try
-      FillParameters(LParameters);
-      CreateProject(LParameters);
+      LCreator.CreateProject;
+      LCreator.OpenProject;
     finally
-      LParameters.Free;
+      LCreator.Free;
     end;
+  finally
+    Screen.Cursor := crDefault;
+  end;
+end;
+
+procedure TTAPIRestForm.FinishTemplate;
+var
+  LParameters: TTTemplateParameters;
+begin
+  LParameters := TTTemplateParameters.Create(FFolder);
+  try
+    FillTemplateParameters(LParameters);
+    CreateTemplateProject(LParameters);
+  finally
+    LParameters.Free;
+  end;
+end;
+
+procedure TTAPIRestForm.FinishButtonClick(Sender: TObject);
+begin
+  if FWizard.CheckPage then
+  begin
+    if HasPage(ApiPage) then
+      FinishApiRest
+    else
+      FinishTemplate;
 
     ModalResult := mrOk;
   end;
@@ -523,11 +683,14 @@ begin
   result := 'api-rest/';
 end;
 
-class procedure TTAPIRestForm.ShowDialog;
+class procedure TTAPIRestForm.ShowDialog(
+  const ATitle: String;
+  const AFolder: String;
+  const APages: TArray<String>);
 var
   LDialog: TTAPIRestForm;
 begin
-  LDialog := TTAPIRestForm.Create;
+  LDialog := TTAPIRestForm.Create(ATitle, AFolder, APages);
   try
     LDialog.ShowModal;
   finally

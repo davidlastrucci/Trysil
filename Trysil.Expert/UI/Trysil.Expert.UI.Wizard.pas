@@ -77,6 +77,7 @@ type
 
     procedure PreviousPage;
     procedure NextPage;
+    function CheckPage: Boolean;
 
     property IsFirst: Boolean read GetIsFirst;
     property IsLast: Boolean read GetIsLast;
@@ -201,6 +202,11 @@ begin
   LIndex := SearchEnabled(FIndex - 1, -1);
   if LIndex >= 0 then
     MoveTo(LIndex);
+end;
+
+function TTWizard.CheckPage: Boolean;
+begin
+  result := FPages[FIndex].Check;
 end;
 
 procedure TTWizard.NextPage;

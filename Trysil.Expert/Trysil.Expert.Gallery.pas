@@ -44,17 +44,20 @@ type
     FDescription: String;
     FFolder: String;
     FIcon: String;
+    FPages: TArray<String>;
   public
     constructor Create(
       const AName: String;
       const ADescription: String;
       const AFolder: String;
-      const AIcon: String);
+      const AIcon: String;
+      const APages: TArray<String>);
 
     property Name: String read FName;
     property Description: String read FDescription;
     property Folder: String read FFolder;
     property Icon: String read FIcon;
+    property Pages: TArray<String> read FPages;
   end;
 
 { TTIconFile }
@@ -94,7 +97,6 @@ type
     IOTAProjectWizard,
     IOTAProjectWizard100)
   strict private
-    const ApiRestFolder: String = 'ApiRest';
     const Author: String = 'Trysil';
     const TrysilVariable: String = 'Trysil';
 {$IF CompilerVersion >= 37}
@@ -167,6 +169,7 @@ type
     function DownloadManifest: String;
     function ParseTemplates(const AManifest: String): TArray<TTTemplate>;
     function ReadTemplate(const AValue: TJSONValue): TTTemplate;
+    function ReadPages(const AValue: TJSONValue): TArray<String>;
     procedure AddCategory;
     procedure AddWizard(const ATemplate: TTTemplate);
     procedure RemoveWizards;
@@ -180,7 +183,6 @@ type
   end;
 
 resourcestring
-  STemplateNotAvailable = 'The "%s" template is not available yet.';
   SInvalidIconFile = 'Invalid icon file.';
   STrysilVariableMissing =
     'The Trysil environment variable is missing.'#13#10#13#10 +
@@ -204,12 +206,14 @@ constructor TTTemplate.Create(
   const AName: String;
   const ADescription: String;
   const AFolder: String;
-  const AIcon: String);
+  const AIcon: String;
+  const APages: TArray<String>);
 begin
   FName := AName;
   FDescription := ADescription;
   FFolder := AFolder;
   FIcon := AIcon;
+  FPages := APages;
 end;
 
 { TTIconFile }
@@ -369,10 +373,8 @@ end;
 
 procedure TTTemplateWizard.CreateProject;
 begin
-  if FTemplate.Folder.Equals(ApiRestFolder) then
-    TTAPIRestForm.ShowDialog
-  else
-    ShowMessage(Format(STemplateNotAvailable, [FTemplate.Name]));
+  TTAPIRestForm.ShowDialog(
+    FTemplate.Name, FTemplate.Folder, FTemplate.Pages);
 end;
 
 function TTTemplateWizard.GetAuthor: string;
@@ -508,7 +510,19 @@ begin
     AValue.GetValue<String>('name', String.Empty),
     AValue.GetValue<String>('description', String.Empty),
     AValue.GetValue<String>('folder', String.Empty),
-    AValue.GetValue<String>('icon', String.Empty));
+    AValue.GetValue<String>('icon', String.Empty),
+    ReadPages(AValue));
+end;
+
+function TTGallery.ReadPages(const AValue: TJSONValue): TArray<String>;
+var
+  LPages: TJSONArray;
+  LPage: TJSONValue;
+begin
+  result := [];
+  if AValue.TryGetValue<TJSONArray>('pages', LPages) then
+    for LPage in LPages do
+      result := result + [LPage.Value];
 end;
 
 procedure TTGallery.AddCategory;

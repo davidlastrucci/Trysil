@@ -16,7 +16,8 @@ uses
   System.SysUtils,
   System.Classes,
 
-  Trysil.Expert.Template.Source;
+  Trysil.Expert.Template.Source,
+  Trysil.Expert.Template.Parameters;
 
 {$SCOPEDENUMS ON}
 
@@ -29,31 +30,6 @@ type
 { TTApiRestFeatures }
 
   TTApiRestFeatures = set of TTApiRestFeature;
-
-{ TTApiRestDatabase }
-
-  TTApiRestDatabase = class
-  strict private
-    const Drivers: array[0..6] of String = (
-      'FB', 'IB', 'MariaDB', 'Ora', 'PG', 'MSSQL', 'SQLite');
-  strict private
-    FDriverIndex: Integer;
-    FHost: String;
-    FPort: Integer;
-    FUsername: String;
-    FPassword: String;
-    FDatabaseName: String;
-
-    function GetDriver: String;
-  public
-    property DriverIndex: Integer read FDriverIndex write FDriverIndex;
-    property Driver: String read GetDriver;
-    property Host: String read FHost write FHost;
-    property Port: Integer read FPort write FPort;
-    property Username: String read FUsername write FUsername;
-    property Password: String read FPassword write FPassword;
-    property DatabaseName: String read FDatabaseName write FDatabaseName;
-  end;
 
 { TTApiRestParameters }
 
@@ -69,8 +45,8 @@ type
     FFeatures: TTApiRestFeatures;
     FBaseUri: String;
     FPort: Integer;
-    FDatabase: TTApiRestDatabase;
-    FLogDatabase: TTApiRestDatabase;
+    FDatabase: TTTemplateDatabase;
+    FLogDatabase: TTTemplateDatabase;
     FJWTSecret: String;
     FPasswordSecret: String;
 
@@ -91,31 +67,21 @@ type
     property Features: TTApiRestFeatures read FFeatures write FFeatures;
     property BaseUri: String read FBaseUri write FBaseUri;
     property Port: Integer read FPort write FPort;
-    property Database: TTApiRestDatabase read FDatabase;
-    property LogDatabase: TTApiRestDatabase read FLogDatabase;
+    property Database: TTTemplateDatabase read FDatabase;
+    property LogDatabase: TTTemplateDatabase read FLogDatabase;
     property JWTSecret: String read FJWTSecret;
     property PasswordSecret: String read FPasswordSecret;
   end;
 
 implementation
 
-{ TTApiRestDatabase }
-
-function TTApiRestDatabase.GetDriver: String;
-begin
-  if (FDriverIndex >= Low(Drivers)) and (FDriverIndex <= High(Drivers)) then
-    result := Drivers[FDriverIndex]
-  else
-    result := String.Empty;
-end;
-
 { TTApiRestParameters }
 
 constructor TTApiRestParameters.Create;
 begin
   inherited Create;
-  FDatabase := TTApiRestDatabase.Create;
-  FLogDatabase := TTApiRestDatabase.Create;
+  FDatabase := TTTemplateDatabase.Create;
+  FLogDatabase := TTTemplateDatabase.Create;
 end;
 
 destructor TTApiRestParameters.Destroy;
