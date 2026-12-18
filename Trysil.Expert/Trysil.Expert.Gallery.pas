@@ -17,6 +17,7 @@ uses
   System.Classes,
   System.JSON,
   System.NetEncoding,
+  System.UITypes,
   System.Net.URLClient,
   System.Net.HttpClient,
   System.Generics.Collections,
@@ -95,6 +96,18 @@ type
   strict private
     const ApiRestFolder: String = 'ApiRest';
     const Author: String = 'Trysil';
+    const TrysilVariable: String = 'Trysil';
+{$IF CompilerVersion >= 37}
+    const LibFolder: String = 'Lib\370';
+{$ELSEIF CompilerVersion >= 36}
+    const LibFolder: String = 'Lib\290';
+{$ELSEIF CompilerVersion >= 35}
+    const LibFolder: String = 'Lib\280';
+{$ELSEIF CompilerVersion >= 34}
+    const LibFolder: String = 'Lib\270';
+{$ELSE}
+    const LibFolder: String = 'Lib\260';
+{$IFEND}
   strict private
     FTemplate: TTTemplate;
     FCategory: IOTAGalleryCategory;
@@ -102,6 +115,9 @@ type
 
     procedure LoadIcon;
     procedure ReleaseIcon;
+    function CanCreateProject: Boolean;
+    function Confirm(const AMessage: String): Boolean;
+    procedure CreateProject;
   public
     constructor Create(
       const ATemplate: TTTemplate;
@@ -166,6 +182,19 @@ type
 resourcestring
   STemplateNotAvailable = 'The "%s" template is not available yet.';
   SInvalidIconFile = 'Invalid icon file.';
+  STrysilVariableMissing =
+    'The Trysil environment variable is missing.'#13#10#13#10 +
+    'Without it the new project does not compile.'#13#10#13#10 +
+    'Set it to the %s folder of Trysil in Tools > Options > ' +
+    'Environment Variables, then restart the IDE.'#13#10#13#10 +
+    'Create the project anyway?';
+  STrysilFolderMissing =
+    'The Trysil environment variable points to a folder that does not ' +
+    'exist:'#13#10'%s'#13#10#13#10 +
+    'Until it is fixed the new project does not compile.'#13#10#13#10 +
+    'Set it to the %s folder of Trysil in Tools > Options > ' +
+    'Environment Variables, then restart the IDE.'#13#10#13#10 +
+    'Create the project anyway?';
 
 implementation
 
@@ -314,6 +343,31 @@ begin
 end;
 
 procedure TTTemplateWizard.Execute;
+begin
+  if CanCreateProject then
+    CreateProject;
+end;
+
+function TTTemplateWizard.CanCreateProject: Boolean;
+var
+  LFolder: String;
+begin
+  LFolder := GetEnvironmentVariable(TrysilVariable);
+  if LFolder.IsEmpty then
+    result := Confirm(Format(STrysilVariableMissing, [LibFolder]))
+  else if not DirectoryExists(LFolder) then
+    result := Confirm(Format(STrysilFolderMissing, [LFolder, LibFolder]))
+  else
+    result := True;
+end;
+
+function TTTemplateWizard.Confirm(const AMessage: String): Boolean;
+begin
+  result := MessageDlg(
+    AMessage, TMsgDlgType.mtWarning, mbYesNo, 0) = mrYes;
+end;
+
+procedure TTTemplateWizard.CreateProject;
 begin
   if FTemplate.Folder.Equals(ApiRestFolder) then
     TTAPIRestForm.ShowDialog
