@@ -34,7 +34,6 @@ uses
   Trysil.Expert.UI.Design,
   Trysil.Expert.UI.GenerateSQL,
   Trysil.Expert.UI.GenerateModel,
-  Trysil.Expert.UI.APIRest,
   Trysil.Expert.UI.InstallSkills,
   Trysil.Expert.UI.Themes,
   Trysil.Expert.UI.Images,
@@ -50,7 +49,6 @@ type
     TTEDesignAction: TAction;
     TTEGenerateSQLAction: TAction;
     TTEGenerateModelAction: TAction;
-    TTENewAPIRESTAction: TAction;
     TTEInstallSkillsAction: TAction;
     TTESettingsAction: TAction;
     TTEAboutAction: TAction;
@@ -62,10 +60,8 @@ type
     TTESeparator02MenuItem: TMenuItem;
     TTEInstallSkillsMenuItem: TMenuItem;
     TTESeparator03MenuItem: TMenuItem;
-    TTENewAPIRestMenuItem: TMenuItem;
-    TTESeparator04MenuItem: TMenuItem;
     TTESettingsMenuItem: TMenuItem;
-    TTESeparator05MenuItem: TMenuItem;
+    TTESeparator04MenuItem: TMenuItem;
     TTEAboutMenuItem: TMenuItem;
     procedure TTEDesignActionUpdate(Sender: TObject);
     procedure TTEDesignActionExecute(Sender: TObject);
@@ -75,19 +71,16 @@ type
     procedure TTEGenerateModelActionExecute(Sender: TObject);
     procedure TTEInstallSkillsActionUpdate(Sender: TObject);
     procedure TTEInstallSkillsActionExecute(Sender: TObject);
-    procedure TTENewAPIRESTActionUpdate(Sender: TObject);
-    procedure TTENewAPIRESTActionExecute(Sender: TObject);
     procedure TTESettingsActionUpdate(Sender: TObject);
     procedure TTESettingsActionExecute(Sender: TObject);
     procedure TTEAboutActionExecute(Sender: TObject);
   strict private
     const JSonFolder: String = '__trysil.model';
-    const MenuIcons: array [0..6] of TTIcon = (
+    const MenuIcons: array [0..5] of TTIcon = (
       TTIcon.Design,
       TTIcon.DDL,
       TTIcon.Model,
       TTIcon.Skills,
-      TTIcon.Api,
       TTIcon.Settings,
       TTIcon.About);
 {$IF CompilerVersion < 35}
@@ -185,7 +178,6 @@ begin
     TTEGenerateSQLAction,
     TTEGenerateModelAction,
     TTEInstallSkillsAction,
-    TTENewAPIRESTAction,
     TTESettingsAction,
     TTEAboutAction];
 end;
@@ -267,10 +259,8 @@ begin
   AddSubMenuItem(AServices, nil, TTESeparator02MenuItem);
   AddSubMenuItem(AServices, TTEInstallSkillsAction, TTEInstallSkillsMenuItem);
   AddSubMenuItem(AServices, nil, TTESeparator03MenuItem);
-  AddSubMenuItem(AServices, TTENewAPIRESTAction, TTENewAPIRestMenuItem);
-  AddSubMenuItem(AServices, nil, TTESeparator04MenuItem);
   AddSubMenuItem(AServices, TTESettingsAction, TTESettingsMenuItem);
-  AddSubMenuItem(AServices, nil, TTESeparator05MenuItem);
+  AddSubMenuItem(AServices, nil, TTESeparator04MenuItem);
   AddSubMenuItem(AServices, TTEAboutAction, TTEAboutMenuItem);
 end;
 
@@ -296,7 +286,6 @@ begin
   AddToolbarButton(AServices, TTEGenerateSQLAction);
   AddToolbarButton(AServices, TTEGenerateModelAction);
   AddToolbarButton(AServices, TTEInstallSkillsAction);
-  AddToolbarButton(AServices, TTENewAPIRESTAction);
   AddToolbarButton(AServices, TTESettingsAction);
   AddToolbarButton(AServices, TTEAboutAction);
 end;
@@ -364,19 +353,6 @@ procedure TTActionsMenuDatamodule.TTEInstallSkillsActionExecute(
 begin
   if TTIOTA.IsActiveProject then
     TTInstallSkillsForm.ShowDialog(ActiveTrysilProject);
-end;
-
-procedure TTActionsMenuDatamodule.TTENewAPIRESTActionUpdate(Sender: TObject);
-var
-  LProject: IOTAProject;
-begin
-  LProject := TTIOTA.ActiveProject;
-  TTENewAPIRESTAction.Enabled := not Assigned(LProject);
-end;
-
-procedure TTActionsMenuDatamodule.TTENewAPIRESTActionExecute(Sender: TObject);
-begin
-  TTAPIRestForm.ShowDialog;
 end;
 
 procedure TTActionsMenuDatamodule.TTESettingsActionUpdate(Sender: TObject);

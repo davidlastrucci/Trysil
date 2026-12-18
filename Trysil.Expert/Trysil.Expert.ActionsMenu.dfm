@@ -32,13 +32,6 @@ object TActionsMenuDatamodule: TTActionsMenuDatamodule
       OnExecute = TTEInstallSkillsActionExecute
       OnUpdate = TTEInstallSkillsActionUpdate
     end
-    object TTENewAPIRESTAction: TAction
-      Category = 'Trysil'
-      Caption = 'Create new Trysil API REST'
-      Hint = 'Create new Trysil API REST'
-      OnExecute = TTENewAPIRESTActionExecute
-      OnUpdate = TTENewAPIRESTActionUpdate
-    end
     object TTESettingsAction: TAction
       Category = 'Trysil'
       Caption = 'Settings'
@@ -77,16 +70,10 @@ object TActionsMenuDatamodule: TTActionsMenuDatamodule
     object TTESeparator03MenuItem: TMenuItem
       Caption = '-'
     end
-    object TTENewAPIRestMenuItem: TMenuItem
-      Action = TTENewAPIRESTAction
-    end
-    object TTESeparator04MenuItem: TMenuItem
-      Caption = '-'
-    end
     object TTESettingsMenuItem: TMenuItem
       Action = TTESettingsAction
     end
-    object TTESeparator05MenuItem: TMenuItem
+    object TTESeparator04MenuItem: TMenuItem
       Caption = '-'
     end
     object TTEAboutMenuItem: TMenuItem

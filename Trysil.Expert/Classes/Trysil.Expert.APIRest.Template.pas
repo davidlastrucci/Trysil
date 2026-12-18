@@ -29,9 +29,9 @@ type
   TTApiRestTemplate = class
   strict private
     const ArchiveUrl =
-      'https://github.com/TTContext/TApiRest/archive/refs/heads/2.1.2.zip';
-    const TemplateFolder = 'Template/';
-    const RulesFileName = 'TFeatures.json';
+      'https://github.com/TTContext/TTemplates/archive/refs/heads/master.zip';
+    const TemplateFolder = 'ApiRest/Template/';
+    const RulesFileName = 'ApiRest/TFeatures.json';
   strict private
     FStream: TMemoryStream;
     FRules: String;
