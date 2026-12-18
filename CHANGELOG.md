@@ -2,7 +2,7 @@
 
 Notable changes to Trysil, in reverse chronological order.
 
-`## 2.1.0` and `## 2.0.0` are released versions. The sections below `## 2.0.0`, down to
+`## 2.2.0`, `## 2.1.0` and `## 2.0.0` are released versions. The sections below `## 2.0.0`, down to
 `## JOIN Queries & Raw Select`, are development windows between 1.0.0 and 2.0.0,
 in the same order: they were never tagged, so they carry a title and no version
 number. From `## Change Tracking & Soft Delete` down, the sections are the ones
@@ -11,7 +11,7 @@ newest win** - `includeDeleted`, for one, was read from the select payload in a
 window below and is decided server-side from 2.0.0, and both entries are true of
 their moment.
 
-## In development - Quoted Expressions
+## 2.2.0 - Binding, Project Templates & Quoted Expressions
 
 ### Binding
 

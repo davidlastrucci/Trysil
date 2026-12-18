@@ -16,7 +16,7 @@ title: Installation
 
 Delphi 13 Florence (370) is the active development version.
 
-Trysil 2.1.0 was compiled on Delphi 11 and 13, and its test suite was run on
+Trysil 2.2.0 was compiled on Delphi 11 and 13, and its test suite was run on
 Delphi 13. The package sets for 10.3, 10.4 and 12 are kept aligned with the
 other two, but were not compiled for this release. If one of them does not
 build, please [open an issue](https://github.com/davidlastrucci/Trysil/issues).
