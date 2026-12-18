@@ -539,7 +539,8 @@ var
   LValue: TTValue;
 begin
   result := nil;
-  if AField.FieldType.TypeKind = tkClass then
+  if Assigned(AField.FieldType) and
+    (AField.FieldType.TypeKind = tkClass) then
   begin
     LValue := AField.GetValue(FContainer);
     if LValue.IsObject then
