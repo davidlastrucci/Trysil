@@ -1,8 +1,8 @@
-# Create new Trysil API REST
+# Create a REST API
 
-**Trysil > Create new Trysil API REST** creates a complete REST API server project built on Trysil, ready to compile, and opens it in the IDE. The command is available only when no project is open: close the current project group first.
+**File > New > Other > Delphi > Trysil > Trysil REST API** creates a complete REST API server project built on Trysil, ready to compile, and opens it in the IDE. It is one of the [project templates](new-project.md) of the Expert.
 
-The project comes from the [TApiRest](https://github.com/TTContext/TApiRest) template, which the Expert downloads from GitHub at the moment you click **Finish**, so an internet connection is required. The Expert keeps the parts of the template that belong to the features you choose and removes the others, so the generated code contains only what you asked for.
+The project comes from the `ApiRest` template of the [TTemplates](https://github.com/TTContext/TTemplates) repository, which the Expert downloads from GitHub at the moment you click **Finish**, so an internet connection is required. The Expert keeps the parts of the template that belong to the features you choose and removes the others, so the generated code contains only what you asked for.
 
 One executable runs as a Windows service, as a tray application when started with `/debug`, and as a console application on Linux.
 

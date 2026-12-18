@@ -82,7 +82,8 @@ nav:
       - Design Entity Model: tooling/expert/design.md
       - Generate Entity Model: tooling/expert/generate-model.md
       - Generate DDL Script: tooling/expert/generate-sql.md
-      - Create API REST: tooling/expert/api-rest.md
+      - New Project from a Template: tooling/expert/new-project.md
+      - Create a REST API: tooling/expert/api-rest.md
       - Settings: tooling/expert/settings.md
     - AI Assistant Skills: tooling/ai-skills.md
   - Database Drivers:

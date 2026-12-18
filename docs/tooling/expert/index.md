@@ -6,7 +6,7 @@ The Trysil Expert is a Delphi IDE add-in that designs your entity model visually
 - the **DDL script** that creates the tables, for seven database dialects, or the **ALTER script** that brings an existing database up to date with the model;
 - for API REST projects, a **controller** for each entity, registered in the server.
 
-It also creates new **API REST projects** from a ready-made template, and installs the [AI assistant skills](../ai-skills.md) in your project.
+It also creates [new projects](new-project.md) from ready-made templates (console, VCL, FMX, REST API and DUnitX tests) in **File > New > Other**, and installs the [AI assistant skills](../ai-skills.md) in your project.
 
 ## Installation
 
@@ -24,11 +24,10 @@ Once installed, the Expert adds a **Trysil** menu to the IDE main menu, just bef
 | [Generate DDL script](generate-sql.md) | Writes the CREATE script, or the ALTER script from a reference database | Yes |
 | [Generate entity model](generate-model.md) | Writes the entity units, and optionally their rules units and the API REST controllers | Yes |
 | [Install AI assistant skills](../ai-skills.md) | Writes the AI assistant skills into the project | Yes |
-| [Create new Trysil API REST](api-rest.md) | Creates a new API REST project from the template | No, only when **no** project is open |
 | [Settings](settings.md) | Default folders and unit names | Yes |
 | About Trysil | Version and license | No |
 
-The same commands are also on the **Trysil** toolbar.
+The same commands are also on the **Trysil** toolbar. New projects are created from **File > New > Other**, in the **Trysil** category under **Delphi**: see [New project from a template](new-project.md).
 
 ## Where the model is saved
 
@@ -53,7 +52,7 @@ Each entity is a small JSON file named after the entity, in lower case. Add the 
 
 ## Typical workflow
 
-1. Open or create your Delphi project.
+1. Open your Delphi project, or create one from a [template](new-project.md).
 2. **Trysil > Design entity model**: add entities and their columns, then **Save**.
 3. **Trysil > Generate DDL script**: choose the database type and save the script. Run it on your database.
 4. **Trysil > Generate entity model**: the entity units are created and added to the project.

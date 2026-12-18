@@ -39,7 +39,7 @@ The entities to generate, all ticked by default. Right click for **Select all en
 
 ![Controllers page](images/generate-model-controllers.png)
 
-Shown only in a project created by the [API REST wizard](api-rest.md); in any other project the wizard skips it and **Finish** is on the Rules page.
+Shown only in a project created from the [REST API template](api-rest.md); in any other project the wizard skips it and **Finish** is on the Rules page.
 
 | Field | Default | Meaning |
 |---|---|---|
@@ -215,7 +215,7 @@ Entity and entity list columns have no entry in the record.
 
 ## API REST controllers
 
-In a project created by the [API REST wizard](api-rest.md) the **Controllers** page is shown; in any other project it is skipped. With **Generate & register controllers** ticked, for each selected entity the Expert:
+In a project created from the [REST API template](api-rest.md) the **Controllers** page is shown; in any other project it is skipped. With **Generate & register controllers** ticked, for each selected entity the Expert:
 
 1. writes a controller unit, named and placed as the **Controllers** page says (by default `<Project>.Controller.<Entity>` in the `Controllers` folder):
 
