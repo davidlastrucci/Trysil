@@ -317,7 +317,7 @@ var
 begin
   LManager := CategoryManager;
   FCategory := LManager.AddCategory(
-    LManager.FindCategory(sCategoryRoot), CategoryID, CategoryName);
+    LManager.FindCategory(sCategoryDelphiNew), CategoryID, CategoryName);
 end;
 
 procedure TTGallery.AddWizard(const ATemplate: TTTemplate);
